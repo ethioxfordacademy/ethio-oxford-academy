@@ -4,337 +4,165 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ethio-Oxford Academy Management</title>
-
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{
-font-family:Arial,sans-serif;
-background:#f1f5f9;
-color:#172554;
-}
-header{
-background:#10264f;
-color:white;
-padding:22px;
-text-align:center;
-}
-header h2{color:#e4bd62}
-.container{padding:20px;max-width:1100px;margin:auto}
-.cards{
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
-gap:15px;
-margin:20px 0;
-}
-.card{
-background:white;
-padding:22px;
-border-radius:12px;
-box-shadow:0 2px 8px #ddd;
-}
-.card h3{font-size:15px;color:#64748b}
-.card p{font-size:28px;font-weight:bold;margin-top:12px}
-nav{
-display:flex;
-flex-wrap:wrap;
-gap:8px;
-margin:20px 0;
-}
-button{
-border:0;
-padding:12px 17px;
-border-radius:7px;
-background:#10264f;
-color:white;
-cursor:pointer;
-}
-button:hover{background:#d6a84f}
-section{
-background:white;
-padding:20px;
-border-radius:12px;
-margin-bottom:20px;
-}
-input,select{
-width:100%;
-padding:12px;
-margin:8px 0;
-border:1px solid #cbd5e1;
-border-radius:6px;
-}
-table{
-width:100%;
-border-collapse:collapse;
-margin-top:15px;
-}
-th,td{
-padding:12px;
-border-bottom:1px solid #ddd;
-text-align:left;
-}
-th{background:#10264f;color:white}
+body{font-family:Arial;background:#f1f4f9;color:#17233f}
+header{background:#071d42;color:white;padding:22px}
+header h2{color:#e5bd62}
+.layout{display:flex;min-height:90vh}
+aside{width:230px;background:#0b2045;padding:20px}
+aside button{display:block;width:100%;margin:8px 0;text-align:left;background:transparent;color:white;border:0;padding:13px;border-radius:7px}
+aside button:hover{background:#d4a943;color:#071d42}
+main{flex:1;padding:25px;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:25px 0}
+.card{background:white;padding:23px;border-radius:12px;box-shadow:0 3px 12px #ddd}
+.card h3{font-size:14px;color:#68758b}
+.card p{font-size:28px;font-weight:bold;margin-top:12px;color:#102957}
+section{background:white;padding:22px;border-radius:12px;margin-bottom:20px}
+input,select{width:100%;padding:12px;margin:9px 0;border:1px solid #ccd3df;border-radius:6px}
+.action{background:#102957;color:white;padding:12px 20px;border:0;border-radius:6px}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+td,th{padding:12px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#102957;color:white}
 .hidden{display:none}
-footer{
-text-align:center;
-padding:20px;
-color:#64748b;
-}
+@media(max-width:650px){.layout{display:block}aside{width:100%;display:flex;overflow-x:auto}aside button{min-width:115px;text-align:center}main{padding:12px}}
 </style>
 </head>
-
 <body>
 
 <header>
 <h2>ETHIO-OXFORD ACADEMY</h2>
 <p>Language & Tutoring Academy</p>
-<h3>Management System</h3>
 </header>
 
-<div class="container">
+<div class="layout">
+<aside>
+<button onclick="page('dashboard')">Dashboard</button>
+<button onclick="page('students')">Students</button>
+<button onclick="page('teachers')">Teachers</button>
+<button onclick="page('attendance')">Attendance</button>
+<button onclick="page('payments')">Payments</button>
+<button onclick="page('results')">Examinations</button>
+</aside>
 
-<h2>Admin Dashboard</h2>
-<p>Welcome to your Academy Management System.</p>
-
-<div class="cards">
-<div class="card">
-<h3>Total Students</h3>
-<p id="totalStudents">0</p>
-</div>
-
-<div class="card">
-<h3>Total Teachers</h3>
-<p id="totalTeachers">0</p>
-</div>
-
-<div class="card">
-<h3>Attendance Today</h3>
-<p id="totalAttendance">0</p>
-</div>
-
-<div class="card">
-<h3>Total Payments</h3>
-<p id="totalPayments">0</p>
-</div>
-</div>
-
-<nav>
-<button onclick="showPage('dashboard')">Dashboard</button>
-<button onclick="showPage('students')">Students</button>
-<button onclick="showPage('teachers')">Teachers</button>
-<button onclick="showPage('attendance')">Attendance</button>
-<button onclick="showPage('payments')">Payments</button>
-<button onclick="showPage('results')">Results</button>
-</nav>
-
+<main>
 <section id="dashboard">
-<h2>Academy Overview</h2>
-<p>Manage students, teachers, attendance and payments from one place.</p>
+<h2>Admin Dashboard</h2>
+<p>Welcome to Ethio-Oxford Academy Management System.</p>
+<div class="cards">
+<div class="card"><h3>Total Students</h3><p id="ns">0</p></div>
+<div class="card"><h3>Total Teachers</h3><p id="nt">0</p></div>
+<div class="card"><h3>Present Today</h3><p id="na">0</p></div>
+<div class="card"><h3>Total Revenue</h3><p id="np">0 ETB</p></div>
+</div>
 </section>
 
 <section id="students" class="hidden">
 <h2>Student Registration</h2>
-
-<input id="studentName" placeholder="Student Full Name">
-
-<select id="studentGrade">
+<input id="sn" placeholder="Student Full Name">
+<select id="sg">
 <option value="">Select Grade</option>
-<option>Grade 1</option>
-<option>Grade 2</option>
-<option>Grade 3</option>
-<option>Grade 4</option>
-<option>Grade 5</option>
-<option>Grade 6</option>
-<option>Grade 7</option>
-<option>Grade 8</option>
-<option>Grade 9</option>
-<option>Grade 10</option>
-<option>Grade 11</option>
-<option>Grade 12</option>
+<option>Grade 1</option><option>Grade 2</option>
+<option>Grade 3</option><option>Grade 4</option>
+<option>Grade 5</option><option>Grade 6</option>
+<option>Grade 7</option><option>Grade 8</option>
+<option>Grade 9</option><option>Grade 10</option>
+<option>Grade 11</option><option>Grade 12</option>
 </select>
-
-<input id="studentPhone" placeholder="Parent Phone Number">
-
-<button onclick="addStudent()">Register Student</button>
-
-<table>
-<thead>
-<tr><th>Name</th><th>Grade</th><th>Phone</th></tr>
-</thead>
-<tbody id="studentList"></tbody>
-</table>
+<input id="sp" placeholder="Parent Phone">
+<button class="action" onclick="addStudent()">Register Student</button>
+<table><thead><tr><th>Name</th><th>Grade</th><th>Phone</th></tr></thead><tbody id="sl"></tbody></table>
 </section>
 
 <section id="teachers" class="hidden">
 <h2>Teacher Registration</h2>
-<input id="teacherName" placeholder="Teacher Full Name">
-<input id="teacherSubject" placeholder="Subject">
-<button onclick="addTeacher()">Add Teacher</button>
-
-<table>
-<thead><tr><th>Name</th><th>Subject</th></tr></thead>
-<tbody id="teacherList"></tbody>
-</table>
+<input id="tn" placeholder="Teacher Name">
+<input id="ts" placeholder="Subject">
+<button class="action" onclick="addTeacher()">Add Teacher</button>
+<table><thead><tr><th>Name</th><th>Subject</th></tr></thead><tbody id="tl"></tbody></table>
 </section>
 
 <section id="attendance" class="hidden">
-<h2>Student Attendance</h2>
-<input id="attendanceName" placeholder="Student Name">
-<select id="attendanceStatus">
-<option>Present</option>
-<option>Absent</option>
-<option>Late</option>
-</select>
-<button onclick="addAttendance()">Save Attendance</button>
-<p id="attendanceList"></p>
+<h2>Attendance</h2>
+<input id="an" placeholder="Student Name">
+<select id="ast"><option>Present</option><option>Absent</option><option>Late</option></select>
+<button class="action" onclick="addAttendance()">Save Attendance</button>
+<div id="al"></div>
 </section>
 
 <section id="payments" class="hidden">
-<h2>Student Payments</h2>
-<input id="paymentName" placeholder="Student Name">
-<input id="paymentAmount" type="number" placeholder="Amount in Birr">
-<button onclick="addPayment()">Save Payment</button>
-<p id="paymentList"></p>
+<h2>Payment Management</h2>
+<input id="pn" placeholder="Student Name">
+<input id="pa" type="number" placeholder="Amount in ETB">
+<button class="action" onclick="addPayment()">Save Payment</button>
+<div id="pl"></div>
 </section>
 
 <section id="results" class="hidden">
 <h2>Examination Results</h2>
-<input id="resultName" placeholder="Student Name">
-<input id="resultSubject" placeholder="Subject">
-<input id="resultMark" type="number" placeholder="Mark">
-<button onclick="addResult()">Save Result</button>
-<p id="resultList"></p>
+<input id="rn" placeholder="Student Name">
+<input id="rs" placeholder="Subject">
+<input id="rm" type="number" placeholder="Mark out of 100">
+<button class="action" onclick="addResult()">Save Result</button>
+<div id="rl"></div>
 </section>
-
+</main>
 </div>
 
-<footer>
-© 2026 Ethio-Oxford Language & Tutoring Academy
-</footer>
-
 <script>
-
-let students=JSON.parse(localStorage.getItem("students")||"[]");
-let teachers=JSON.parse(localStorage.getItem("teachers")||"[]");
-let attendance=JSON.parse(localStorage.getItem("attendance")||"[]");
-let payments=JSON.parse(localStorage.getItem("payments")||"[]");
-let results=JSON.parse(localStorage.getItem("results")||"[]");
-
+let data={
+students:JSON.parse(localStorage.students||"[]"),
+teachers:JSON.parse(localStorage.teachers||"[]"),
+attendance:JSON.parse(localStorage.attendance||"[]"),
+payments:JSON.parse(localStorage.payments||"[]"),
+results:JSON.parse(localStorage.results||"[]")
+};
 function save(){
-localStorage.setItem("students",JSON.stringify(students));
-localStorage.setItem("teachers",JSON.stringify(teachers));
-localStorage.setItem("attendance",JSON.stringify(attendance));
-localStorage.setItem("payments",JSON.stringify(payments));
-localStorage.setItem("results",JSON.stringify(results));
-updateDashboard();
+Object.keys(data).forEach(k=>localStorage.setItem(k,JSON.stringify(data[k])));
+render();
 }
-
-function showPage(page){
-document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
-document.getElementById(page).classList.remove("hidden");
+function page(id){
+document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
 }
-
 function addStudent(){
-let name=document.getElementById("studentName").value.trim();
-let grade=document.getElementById("studentGrade").value;
-let phone=document.getElementById("studentPhone").value.trim();
-
-if(!name||!grade){alert("Enter student name and grade");return;}
-
-students.push({name,grade,phone});
-save();
-render();
-studentName.value="";
-studentGrade.value="";
-studentPhone.value="";
+if(!sn.value.trim()||!sg.value){alert("Enter student name and grade");return}
+data.students.push({name:sn.value.trim(),grade:sg.value,phone:sp.value.trim()});
+sn.value="";sg.value="";sp.value="";save();
 }
-
 function addTeacher(){
-let name=teacherName.value.trim();
-let subject=teacherSubject.value.trim();
-if(!name||!subject){alert("Enter teacher information");return;}
-teachers.push({name,subject});
-save();
-render();
-teacherName.value="";
-teacherSubject.value="";
+if(!tn.value.trim()||!ts.value.trim()){alert("Enter teacher information");return}
+data.teachers.push({name:tn.value.trim(),subject:ts.value.trim()});
+tn.value="";ts.value="";save();
 }
-
 function addAttendance(){
-let name=attendanceName.value.trim();
-let status=attendanceStatus.value;
-if(!name){alert("Enter student name");return;}
-attendance.push({name,status,date:new Date().toLocaleDateString()});
-save();
-render();
-attendanceName.value="";
+if(!an.value.trim()){alert("Enter student name");return}
+data.attendance.push({name:an.value.trim(),status:ast.value,date:new Date().toLocaleDateString()});
+an.value="";save();
 }
-
 function addPayment(){
-let name=paymentName.value.trim();
-let amount=Number(paymentAmount.value);
-if(!name||amount<=0){alert("Enter valid payment information");return;}
-payments.push({name,amount});
-save();
-render();
-paymentName.value="";
-paymentAmount.value="";
+if(!pn.value.trim()||Number(pa.value)<=0){alert("Enter valid payment");return}
+data.payments.push({name:pn.value.trim(),amount:Number(pa.value)});
+pn.value="";pa.value="";save();
 }
-
 function addResult(){
-let name=resultName.value.trim();
-let subject=resultSubject.value.trim();
-let mark=Number(resultMark.value);
-if(!name||!subject||resultMark.value===""||mark<0||mark>100){
-alert("Enter valid result information (0-100)");
-return;
+if(!rn.value.trim()||!rs.value.trim()||rm.value===""||Number(rm.value)<0||Number(rm.value)>100){alert("Enter valid result");return}
+data.results.push({name:rn.value.trim(),subject:rs.value.trim(),mark:Number(rm.value)});
+rn.value="";rs.value="";rm.value="";save();
 }
-results.push({name,subject,mark});
-save();
-render();
-resultName.value="";
-resultSubject.value="";
-resultMark.value="";
-}
-
 function render(){
-studentList.innerHTML=students.map(s=>
-`<tr><td>${escapeHTML(s.name)}</td><td>${escapeHTML(s.grade)}</td><td>${escapeHTML(s.phone)}</td></tr>`
-).join("");
-
-teacherList.innerHTML=teachers.map(t=>
-`<tr><td>${escapeHTML(t.name)}</td><td>${escapeHTML(t.subject)}</td></tr>`
-).join("");
-
-attendanceList.innerHTML=attendance.map(a=>
-`<p>${escapeHTML(a.name)} - ${escapeHTML(a.status)} (${escapeHTML(a.date)})</p>`
-).join("");
-
-paymentList.innerHTML=payments.map(p=>
-`<p>${escapeHTML(p.name)} - ${p.amount} Birr</p>`
-).join("");
-
-resultList.innerHTML=results.map(r=>
-`<p>${escapeHTML(r.name)} - ${escapeHTML(r.subject)}: ${r.mark}/100</p>`
-).join("");
-
-updateDashboard();
+sl.innerHTML=data.students.map(x=>`<tr><td>${safe(x.name)}</td><td>${safe(x.grade)}</td><td>${safe(x.phone)}</td></tr>`).join("");
+tl.innerHTML=data.teachers.map(x=>`<tr><td>${safe(x.name)}</td><td>${safe(x.subject)}</td></tr>`).join("");
+al.innerHTML=data.attendance.map(x=>`<p>${safe(x.name)} - ${safe(x.status)} (${safe(x.date)})</p>`).join("");
+pl.innerHTML=data.payments.map(x=>`<p>${safe(x.name)} - ${x.amount} ETB</p>`).join("");
+rl.innerHTML=data.results.map(x=>`<p>${safe(x.name)} - ${safe(x.subject)}: ${x.mark}/100</p>`).join("");
+ns.textContent=data.students.length;
+nt.textContent=data.teachers.length;
+na.textContent=data.attendance.filter(x=>x.date===new Date().toLocaleDateString()&&x.status==="Present").length;
+np.textContent=data.payments.reduce((s,x)=>s+x.amount,0)+" ETB";
 }
-
-function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-}
-
-function updateDashboard(){
-totalStudents.textContent=students.length;
-totalTeachers.textContent=teachers.length;
-totalAttendance.textContent=attendance.filter(a=>a.date===new Date().toLocaleDateString()&&a.status==="Present").length;
-totalPayments.textContent=payments.reduce((sum,p)=>sum+p.amount,0)+" Birr";
-}
-
+function safe(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 render();
-
 </script>
 </body>
-</html>
+                   </html>
