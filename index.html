@@ -3,166 +3,106 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ethio-Oxford Academy Management</title>
+<title>Ethio-Oxford Academy | Login</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial;background:#f1f4f9;color:#17233f}
-header{background:#071d42;color:white;padding:22px}
-header h2{color:#e5bd62}
-.layout{display:flex;min-height:90vh}
-aside{width:230px;background:#0b2045;padding:20px}
-aside button{display:block;width:100%;margin:8px 0;text-align:left;background:transparent;color:white;border:0;padding:13px;border-radius:7px}
-aside button:hover{background:#d4a943;color:#071d42}
-main{flex:1;padding:25px;min-width:0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:25px 0}
-.card{background:white;padding:23px;border-radius:12px;box-shadow:0 3px 12px #ddd}
-.card h3{font-size:14px;color:#68758b}
-.card p{font-size:28px;font-weight:bold;margin-top:12px;color:#102957}
-section{background:white;padding:22px;border-radius:12px;margin-bottom:20px}
-input,select{width:100%;padding:12px;margin:9px 0;border:1px solid #ccd3df;border-radius:6px}
-.action{background:#102957;color:white;padding:12px 20px;border:0;border-radius:6px}
-table{width:100%;border-collapse:collapse;margin-top:15px}
-td,th{padding:12px;border-bottom:1px solid #ddd;text-align:left}
-th{background:#102957;color:white}
-.hidden{display:none}
-@media(max-width:650px){.layout{display:block}aside{width:100%;display:flex;overflow-x:auto}aside button{min-width:115px;text-align:center}main{padding:12px}}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#eef2f8;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  padding:20px;
+}
+.login-box{
+  background:white;
+  width:100%;
+  max-width:420px;
+  padding:35px;
+  border-radius:18px;
+  box-shadow:0 5px 25px #0002;
+}
+h1{color:#142b50;text-align:center}
+p{text-align:center;color:#667085}
+label{display:block;margin-top:20px}
+input{
+  width:100%;
+  padding:14px;
+  margin-top:8px;
+  border:1px solid #ccc;
+  border-radius:8px;
+  font-size:16px;
+}
+button{
+  width:100%;
+  padding:15px;
+  margin-top:25px;
+  background:#142b50;
+  color:white;
+  border:0;
+  border-radius:8px;
+  font-size:17px;
+}
+#message{margin-top:15px;color:#b42318}
 </style>
 </head>
+
 <body>
 
-<header>
-<h2>ETHIO-OXFORD ACADEMY</h2>
-<p>Language & Tutoring Academy</p>
-</header>
+<div class="login-box">
+  <h1>ETHIO-OXFORD</h1>
+  <p>Language & Tutoring Academy</p>
+  <h2>Admin Login</h2>
 
-<div class="layout">
-<aside>
-<button onclick="page('dashboard')">Dashboard</button>
-<button onclick="page('students')">Students</button>
-<button onclick="page('teachers')">Teachers</button>
-<button onclick="page('attendance')">Attendance</button>
-<button onclick="page('payments')">Payments</button>
-<button onclick="page('results')">Examinations</button>
-</aside>
+  <form id="loginForm">
+    <label>Email Address</label>
+    <input id="email" type="email" required>
 
-<main>
-<section id="dashboard">
-<h2>Admin Dashboard</h2>
-<p>Welcome to Ethio-Oxford Academy Management System.</p>
-<div class="cards">
-<div class="card"><h3>Total Students</h3><p id="ns">0</p></div>
-<div class="card"><h3>Total Teachers</h3><p id="nt">0</p></div>
-<div class="card"><h3>Present Today</h3><p id="na">0</p></div>
-<div class="card"><h3>Total Revenue</h3><p id="np">0 ETB</p></div>
-</div>
-</section>
+    <label>Password</label>
+    <input id="password" type="password" required>
 
-<section id="students" class="hidden">
-<h2>Student Registration</h2>
-<input id="sn" placeholder="Student Full Name">
-<select id="sg">
-<option value="">Select Grade</option>
-<option>Grade 1</option><option>Grade 2</option>
-<option>Grade 3</option><option>Grade 4</option>
-<option>Grade 5</option><option>Grade 6</option>
-<option>Grade 7</option><option>Grade 8</option>
-<option>Grade 9</option><option>Grade 10</option>
-<option>Grade 11</option><option>Grade 12</option>
-</select>
-<input id="sp" placeholder="Parent Phone">
-<button class="action" onclick="addStudent()">Register Student</button>
-<table><thead><tr><th>Name</th><th>Grade</th><th>Phone</th></tr></thead><tbody id="sl"></tbody></table>
-</section>
+    <button type="submit">Sign In</button>
+  </form>
 
-<section id="teachers" class="hidden">
-<h2>Teacher Registration</h2>
-<input id="tn" placeholder="Teacher Name">
-<input id="ts" placeholder="Subject">
-<button class="action" onclick="addTeacher()">Add Teacher</button>
-<table><thead><tr><th>Name</th><th>Subject</th></tr></thead><tbody id="tl"></tbody></table>
-</section>
-
-<section id="attendance" class="hidden">
-<h2>Attendance</h2>
-<input id="an" placeholder="Student Name">
-<select id="ast"><option>Present</option><option>Absent</option><option>Late</option></select>
-<button class="action" onclick="addAttendance()">Save Attendance</button>
-<div id="al"></div>
-</section>
-
-<section id="payments" class="hidden">
-<h2>Payment Management</h2>
-<input id="pn" placeholder="Student Name">
-<input id="pa" type="number" placeholder="Amount in ETB">
-<button class="action" onclick="addPayment()">Save Payment</button>
-<div id="pl"></div>
-</section>
-
-<section id="results" class="hidden">
-<h2>Examination Results</h2>
-<input id="rn" placeholder="Student Name">
-<input id="rs" placeholder="Subject">
-<input id="rm" type="number" placeholder="Mark out of 100">
-<button class="action" onclick="addResult()">Save Result</button>
-<div id="rl"></div>
-</section>
-</main>
+  <p id="message"></p>
 </div>
 
 <script>
-let data={
-students:JSON.parse(localStorage.students||"[]"),
-teachers:JSON.parse(localStorage.teachers||"[]"),
-attendance:JSON.parse(localStorage.attendance||"[]"),
-payments:JSON.parse(localStorage.payments||"[]"),
-results:JSON.parse(localStorage.results||"[]")
-};
-function save(){
-Object.keys(data).forEach(k=>localStorage.setItem(k,JSON.stringify(data[k])));
-render();
-}
-function page(id){
-document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
-document.getElementById(id).classList.remove("hidden");
-}
-function addStudent(){
-if(!sn.value.trim()||!sg.value){alert("Enter student name and grade");return}
-data.students.push({name:sn.value.trim(),grade:sg.value,phone:sp.value.trim()});
-sn.value="";sg.value="";sp.value="";save();
-}
-function addTeacher(){
-if(!tn.value.trim()||!ts.value.trim()){alert("Enter teacher information");return}
-data.teachers.push({name:tn.value.trim(),subject:ts.value.trim()});
-tn.value="";ts.value="";save();
-}
-function addAttendance(){
-if(!an.value.trim()){alert("Enter student name");return}
-data.attendance.push({name:an.value.trim(),status:ast.value,date:new Date().toLocaleDateString()});
-an.value="";save();
-}
-function addPayment(){
-if(!pn.value.trim()||Number(pa.value)<=0){alert("Enter valid payment");return}
-data.payments.push({name:pn.value.trim(),amount:Number(pa.value)});
-pn.value="";pa.value="";save();
-}
-function addResult(){
-if(!rn.value.trim()||!rs.value.trim()||rm.value===""||Number(rm.value)<0||Number(rm.value)>100){alert("Enter valid result");return}
-data.results.push({name:rn.value.trim(),subject:rs.value.trim(),mark:Number(rm.value)});
-rn.value="";rs.value="";rm.value="";save();
-}
-function render(){
-sl.innerHTML=data.students.map(x=>`<tr><td>${safe(x.name)}</td><td>${safe(x.grade)}</td><td>${safe(x.phone)}</td></tr>`).join("");
-tl.innerHTML=data.teachers.map(x=>`<tr><td>${safe(x.name)}</td><td>${safe(x.subject)}</td></tr>`).join("");
-al.innerHTML=data.attendance.map(x=>`<p>${safe(x.name)} - ${safe(x.status)} (${safe(x.date)})</p>`).join("");
-pl.innerHTML=data.payments.map(x=>`<p>${safe(x.name)} - ${x.amount} ETB</p>`).join("");
-rl.innerHTML=data.results.map(x=>`<p>${safe(x.name)} - ${safe(x.subject)}: ${x.mark}/100</p>`).join("");
-ns.textContent=data.students.length;
-nt.textContent=data.teachers.length;
-na.textContent=data.attendance.filter(x=>x.date===new Date().toLocaleDateString()&&x.status==="Present").length;
-np.textContent=data.payments.reduce((s,x)=>s+x.amount,0)+" ETB";
-}
-function safe(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-render();
+const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL";
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+document.getElementById("loginForm")
+.addEventListener("submit", async function(e){
+  e.preventDefault();
+
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
+
+  message.textContent = "Signing in...";
+
+  const {data, error} = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = "Login successful!";
+});
 </script>
+
 </body>
-                   </html>
+</html>
