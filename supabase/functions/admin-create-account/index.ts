@@ -84,6 +84,20 @@ Deno.serve(async (req) => {
       if (!linkRes.ok) throw new Error("Parent created, but child linking failed. Ask the administrator to complete the link.");
     }
 
+    if (type === "teacher") {
+      const teacherRes = await fetch(base + "/rest/v1/teachers", {
+        method: "POST",
+        headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ profile_id: userId, full_name: fullName, email: parentEmail })
+      });
+      if (!teacherRes.ok) {
+        await fetch(base + "/rest/v1/profiles?id=eq." + userId, { method: "DELETE", headers: { apikey: service, Authorization: "Bearer " + service } });
+        await fetch(base + "/auth/v1/admin/users/" + userId, { method: "DELETE", headers: { apikey: service, Authorization: "Bearer " + service } });
+        const err = await teacherRes.text();
+        throw new Error("Teacher record could not be created: " + err);
+      }
+    }
+
     if (type === "student") {
       const mapRes = await fetch(base + "/rest/v1/academy_login_accounts", {
         method: "POST",
