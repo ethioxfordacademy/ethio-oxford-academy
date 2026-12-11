@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     const created = await fetch(base + "/auth/v1/admin/users", {
       method: "POST",
       headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: syntheticEmail, password, email_confirm: true, user_metadata: { full_name: fullName, account_type: type } })
+      body: JSON.stringify({ email: syntheticEmail, password, email_confirm: true, user_metadata: { full_name: fullName, account_type: type, role: type } })
     });
     const authResult = await created.json();
     if (!created.ok) {
