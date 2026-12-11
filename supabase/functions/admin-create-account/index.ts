@@ -1,4 +1,4 @@
-// Creates Parent and Student accounts. The service-role key stays server-side.
+// Creates Parent, Student and Teacher accounts. The service-role key stays server-side.
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -31,11 +31,11 @@ Deno.serve(async (req) => {
     const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
     const parentEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (!["parent", "student"].includes(type) || (type === "student" && loginId.length < 3) || fullName.length < 2 || password.length < 8 || (type === "parent" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(parentEmail)))
+    if (!["parent", "student", "teacher"].includes(type) || (type === "student" && loginId.length < 3) || fullName.length < 2 || password.length < 8 || (type !== "student" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(parentEmail)))
       return Response.json({ error: "Enter a valid account type, ID, full name, password (at least 8 characters), and a valid parent email." }, { status: 400, headers: cors });
 
     const normalizedId = type === "student" ? loginId.toUpperCase() : null;
-    const syntheticEmail = type === "parent" ? parentEmail : crypto.randomUUID() + "@accounts.ethio-oxford.invalid";
+    const syntheticEmail = type === "student" ? crypto.randomUUID() + "@accounts.ethio-oxford.invalid" : parentEmail;
     const created = await fetch(base + "/auth/v1/admin/users", {
       method: "POST",
       headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
         const err = await studentRes.text();
         throw new Error("Student record could not be created: " + err);
       }
-    } else if (typeof body.student_code === "string" && body.student_code.trim()) {
+    } else if (type === "parent" && typeof body.student_code === "string" && body.student_code.trim()) {
       const findStudent = await fetch(base + "/rest/v1/students?select=id&student_code=eq." + encodeURIComponent(body.student_code.trim().toUpperCase()), {
         headers: { apikey: service, Authorization: "Bearer " + service }
       });
