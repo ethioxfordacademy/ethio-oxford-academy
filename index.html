@@ -93,7 +93,7 @@ const {data,error}=await db.functions.invoke("admin-create-account",{body:{accou
 if(error)throw error;if(data?.error)throw new Error(data.error);
 msg.style.color="#067647";msg.textContent=type.value==="student"?"Student account created. Student ID: "+data.login_id+". Share the password privately.":(type.value==="parent"?"Parent":"Teacher")+" account created. Login email: "+$("newParentEmail").value.trim()+". Share the password privately.";
 $("accountForm").reset();refreshFields();
-}catch(err){msg.style.color="#b42318";msg.textContent=err.message||"Account creation failed.";}
+}catch(err){msg.style.color="#b42318";let detail=err?.message||"Account creation failed.";try{if(err?.context&&typeof err.context.json==="function"){const body=await err.context.json();detail=body?.error||body?.message||detail;}}catch(_){ }msg.textContent=detail;}
 finally{btn.disabled=false;btn.textContent="Create Account";}
 };
 return;
