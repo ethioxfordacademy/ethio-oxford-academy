@@ -79,7 +79,25 @@ const percentages=results.map(x=>{const total=Number(x.exams?.total_marks);const
 const avg=percentages.length?(percentages.reduce((a,b)=>a+b,0)/percentages.length).toFixed(1)+"%":"—";
 const card=(label,value,small)=>'<div class="card"><span class="muted">'+label+'</span><strong>'+escLocal(value)+'</strong><small class="muted">'+small+'</small></div>';
 if(key==="dashboard"){
-set("Student Dashboard","Welcome to Ethio-Oxford Academy",'<div class="panel"><h3>Welcome, '+escLocal(student.full_name)+'</h3><p class="muted">Your personal academic dashboard</p><div class="cards">'+card("Student ID",student.student_code||"—","Student identifier")+card("Grade / Class",student.grade||"—","Your grade")+card("Section",student.section||"—","Your section")+card("Attendance",pct+"%",records.length+" recorded days")+card("Present / Absent / Late",present+" / "+absent+" / "+late,"Attendance summary")+card("Average Score",avg,results.length+" published results")+'</div><h3>Upcoming Exams</h3>'+(exams.data?.length?'<table class="table"><thead><tr><th>Exam</th><th>Subject</th><th>Date</th><th>Total</th></tr></thead><tbody>'+exams.data.map(x=>'<tr>'+[x.title,x.subject,x.exam_date,x.total_marks].map(v=>'<td>'+escLocal(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>':'<p class="muted">No upcoming exams have been published.</p>')+'</div>');return;
+const features=[
+["my-learning","📚","My Learning","Subjects, lesson notes, PDF books and videos"],
+["student-exams","📝","Exams & Results","Weekly, monthly, mid and final results"],
+["student-attendance","📅","Attendance","Present, absent, late and monthly report"],
+["student-homework","📖","Homework & Assignments","Tasks, deadlines, submissions and feedback"],
+["achievement","🏆","Achievement & Performance","Progress, awards and performance"],
+["communication","💬","Communication","Teacher messages and school announcements"],
+["student-payments","💰","Payment Information","Fees, paid amount and balance"],
+["my-teachers","👨‍🏫","My Teachers","Subject teachers and feedback"],
+["my-profile","👤","My Profile","Student and parent information"],
+["timetable","🗓️","Study Timetable","Weekly study and exam schedule"],
+["library","📚","Online Library","Books and learning resources"],
+["quiz","✍️","Online Quiz","Practice quizzes"],
+["certificates","🎓","Certificates & Awards","Your earned certificates"],
+["study-assistant","🤖","AI Study Assistant","Study guidance and learning support"]
+];
+set("Student Dashboard","Your complete Ethio-Oxford student learning space",'<div class="panel"><h3>Welcome, '+escLocal(student.full_name)+'</h3><p class="muted">Your personal academic overview</p><div class="cards">'+card("Student ID",student.student_code||"—","Student identifier")+card("Grade / Class",student.grade||"—","Your grade")+card("Section",student.section||"—","Your section")+card("Attendance",pct+"%",records.length+" recorded days")+card("Present / Absent / Late",present+" / "+absent+" / "+late,"Attendance summary")+card("Average Score",avg,results.length+" published results")+'</div><h3>Upcoming Exams</h3>'+(exams.data?.length?'<table class="table"><thead><tr><th>Exam</th><th>Subject</th><th>Date</th><th>Total</th></tr></thead><tbody>'+exams.data.map(x=>'<tr>'+[x.title,x.subject,x.exam_date,x.total_marks].map(v=>'<td>'+escLocal(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>':'<p class="muted">No upcoming exams have been published.</p>')+'<h3 style="margin-top:28px">All Student Features</h3><div class="cards">'+features.map(x=>'<button type="button" data-student-feature="'+x[0]+'" style="text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);padding:18px;min-height:112px"><span style="font-size:24px">'+x[1]+'</span><strong style="display:block;font-size:16px;margin:8px 0;color:var(--navy)">'+x[2]+'</strong><small class="muted">'+x[3]+'</small></button>').join("")+'</div><p class="muted">Select a feature to open its section. Information is shown only when the related Supabase data and permissions are available.</p></div>');
+document.querySelectorAll("[data-student-feature]").forEach(b=>b.onclick=()=>renderPage(b.dataset.studentFeature));
+return;
 }
 if(key==="student-attendance"){
 set("My Attendance","Your attendance record only",'<div class="cards">'+card("Present",present,"Recorded days")+card("Absent",absent,"Recorded days")+card("Late",late,"Recorded days")+card("Attendance Rate",pct+"%","Based on recorded days")+'</div>'+(records.length?'<table class="table"><thead><tr><th>Date</th><th>Status</th></tr></thead><tbody>'+records.map(x=>'<tr><td>'+escLocal(x.attendance_date)+'</td><td>'+escLocal(x.status)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">No attendance records have been published yet.</div>'));return;
