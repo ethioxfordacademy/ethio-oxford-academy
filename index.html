@@ -48,12 +48,20 @@ const modules=[
 {key:"payments",label:"Payments",desc:"Fee and payment records",table:"payments",cols:["student_id","amount","currency","status","paid_at"]},
 {key:"reports",label:"Reports",desc:"Academic and administration reports"},
 {key:"parents",label:"Parent Portal",desc:"Linked children and their progress"},
-{key:"accounts",label:"Create Accounts",desc:"Create Parent, Student and Teacher login accounts"}
+{key:"accounts",label:"Create Accounts",desc:"Create Parent, Student and Teacher login accounts"},
+{key:"teacher-students",label:"My Students",desc:"Students in your assigned classes"},
+{key:"teacher-learning",label:"Learning Materials",desc:"Prepare notes, books and videos"},
+{key:"teacher-homework",label:"Homework & Assignments",desc:"Create assignments and review work"},
+{key:"teacher-attendance",label:"Record Attendance",desc:"Record daily class attendance"},
+{key:"teacher-exams",label:"Exams & Results",desc:"Manage exams and student marks"},
+{key:"teacher-messages",label:"Messages & Announcements",desc:"Communicate with students and parents"},
+{key:"teacher-timetable",label:"My Timetable",desc:"Your teaching schedule"},
+{key:"teacher-progress",label:"Student Progress",desc:"Review academic progress"}
 ];
 let profile=null;
 function showLogin(){ $("loginView").style.display="grid";$("appView").style.display="none";}
 function showApp(){ $("loginView").style.display="none";$("appView").style.display="block";}
-function allowedModules(){if(profile?.role==="parent")return ["dashboard","students","attendance","exams","homework","parents"];if(profile?.role==="student")return ["dashboard","my-learning","student-exams","student-attendance","student-homework","achievement","communication","student-payments","my-teachers","my-profile","timetable","calendar","digital-id","library","quiz","certificates","study-assistant"];return modules.filter(x=>x.key!=="accounts"||profile?.role==="admin").map(x=>x.key);}
+function allowedModules(){if(profile?.role==="parent")return ["dashboard","students","attendance","exams","homework","parents"];if(profile?.role==="student")return ["dashboard","my-learning","student-exams","student-attendance","student-homework","achievement","communication","student-payments","my-teachers","my-profile","timetable","calendar","digital-id","library","quiz","certificates","study-assistant"];if(profile?.role==="teacher")return ["dashboard","teacher-students","teacher-learning","teacher-homework","teacher-attendance","teacher-exams","teacher-messages","teacher-timetable","teacher-progress","reports"];return modules.filter(x=>x.key!=="accounts"||profile?.role==="admin").map(x=>x.key);}
 function renderNav(active){$("nav").innerHTML='<div class="cap">Main menu</div>'+modules.filter(m=>allowedModules().includes(m.key)).map(m=>'<button class="nav '+(m.key===active?'active':'')+'" data-key="'+m.key+'">'+m.label+'</button>').join("");$("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>renderPage(b.dataset.key));}
 async function loadRows(table,cols){const {data,error}=await db.from(table).select(cols.join(",")).limit(30);if(error)throw error;return data||[];}
 function esc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -167,6 +175,29 @@ set(featureTitles[key]||"Student section",featureDescs[key]||"",table(headers,ro
 }
 
 }catch(e){set("Student Dashboard","Could not load your school information",'<div class="empty">Database request failed: '+esc(e.message||"Unknown error")+'. Please contact the academy administrator.</div>');}
+}
+async function renderTeacherPage(key){
+const names={"teacher-students":"My Students","teacher-learning":"Learning Materials","teacher-homework":"Homework & Assignments","teacher-attendance":"Record Attendance","teacher-exams":"Exams & Results","teacher-messages":"Messages & Announcements","teacher-timetable":"My Timetable","teacher-progress":"Student Progress"};
+const cfg={
+"teacher-students":["students","student_code,full_name,grade,section,status",["Student ID","Name","Grade","Section","Status"],x=>[x.student_code,x.full_name,x.grade,x.section,x.status]],
+"teacher-learning":["learning_resources","title,resource_type,description,url,grade,is_published",["Title","Type","Description","Grade","Published"],x=>[x.title,x.resource_type,x.description,x.grade,x.is_published]],
+"teacher-homework":["homework","title,subject,description,due_date,class_id",["Title","Subject","Instructions","Due date","Class"],x=>[x.title,x.subject,x.description,x.due_date,x.class_id]],
+"teacher-attendance":["attendance","attendance_date,student_id,status,note",["Date","Student ID","Status","Note"],x=>[x.attendance_date,x.student_id,x.status,x.note]],
+"teacher-exams":["exams","title,subject,exam_date,total_marks",["Exam","Subject","Date","Total marks"],x=>[x.title,x.subject,x.exam_date,x.total_marks]],
+"teacher-messages":["messages","subject,body,created_at,recipient_id",["Subject","Message","Date","Recipient"],x=>[x.subject,x.body,x.created_at,x.recipient_id]],
+"teacher-timetable":["timetable_entries","day_of_week,starts_at,ends_at,room,entry_type,class_id",["Day","Start","End","Room","Type","Class"],x=>[x.day_of_week,x.starts_at,x.ends_at,x.room,x.entry_type,x.class_id]],
+"teacher-progress":["exam_results","student_id,marks,remark,exam_id",["Student ID","Marks","Feedback","Exam ID"],x=>[x.student_id,x.marks,x.remark,x.exam_id]]
+};
+const set=(html)=>{$("pageTitle").textContent=key==="dashboard"?"Teacher Dashboard":(names[key]||"Teacher Dashboard");$("pageDesc").textContent="Teacher teaching and class management workspace";$("tableTitle").textContent=key==="dashboard"?"Teaching tools":(names[key]||"Teacher information");$("cards").innerHTML="";$("tableArea").innerHTML=html;};
+if(key==="dashboard"){
+const items=[["teacher-students","My Students","View your class students"],["teacher-learning","Learning Materials","Notes, books and videos"],["teacher-homework","Homework & Assignments","Assignments and review"],["teacher-attendance","Record Attendance","Daily attendance"],["teacher-exams","Exams & Results","Exams and marks"],["teacher-messages","Messages & Announcements","Student and parent communication"],["teacher-timetable","My Timetable","Teaching schedule"],["teacher-progress","Student Progress","Academic progress"]];
+set('<div class="cards">'+items.map(x=>'<button data-teacher-feature="'+x[0]+'" style="text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);padding:18px;min-height:100px"><strong style="display:block;color:var(--navy)">'+x[1]+'</strong><small class="muted">'+x[2]+'</small></button>').join("")+'</div>');
+document.querySelectorAll("[data-teacher-feature]").forEach(btn=>btn.onclick=()=>renderPage(btn.dataset.teacherFeature));return;
+}
+const c=cfg[key];if(!c){set('<div class="empty">Choose a section from the teacher menu.</div>');return;}
+try{const r=await db.from(c[0]).select(c[1]).limit(100);if(r.error)throw r.error;const rows=r.data||[];
+set(rows.length?'<table class="table"><thead><tr>'+c[2].map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.map(x=>'<tr>'+c[3](x).map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>':'<div class="empty">No records available yet. Ask the administrator to assign your classes and add records.</div>');
+}catch(e){set('<div class="empty">Could not load this section: '+esc(e.message)+'</div>');}
 }
 async function renderPage(key){if(profile?.role==="student"){renderNav(key);await renderStudentPage(key);return;}const m=modules.find(x=>x.key===key)||modules[0];renderNav(key);$("pageTitle").textContent=m.label;$("pageDesc").textContent=m.desc;$("cards").innerHTML="";$("tableTitle").textContent=m.table?m.label:"Welcome";$("tableArea").innerHTML='<div class="empty">Loading…</div>';if(key==="students"&&profile?.role==="admin"){$("tableArea").innerHTML=`<div style="margin-bottom:18px"><button id="addStudentBtn" type="button">+ Add Student</button><div id="studentFormWrap" hidden class="panel" style="margin-top:14px"><h3>Register New Student</h3><form id="studentForm"><div class="form-grid"><div><label for="studentCode">Student ID / Code</label><input id="studentCode" maxlength="40" placeholder="e.g. EO-001"></div><div><label for="studentName">Full Name *</label><input id="studentName" maxlength="120" required placeholder="Student full name"></div><div><label for="studentGrade">Grade</label><input id="studentGrade" maxlength="30" placeholder="e.g. Grade 8"></div><div><label for="studentSection">Section</label><input id="studentSection" maxlength="20" placeholder="e.g. A"></div><div><label for="studentStatus">Status</label><select id="studentStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div><div class="form-actions"><button id="saveStudentBtn" type="submit">Save Student</button><button id="cancelStudentBtn" class="secondary" type="button">Cancel</button></div><div id="studentFormMessage" class="form-message" role="status"></div></form></div></div><div id="studentRows"><div class="empty">Loading student records…</div></div>`;$("addStudentBtn").onclick=()=>{$("studentFormWrap").hidden=false;$("studentName").focus();};$("cancelStudentBtn").onclick=()=>{$("studentForm").reset();$("studentFormWrap").hidden=true;$("studentFormMessage").textContent="";};$("studentForm").onsubmit=async e=>{e.preventDefault();const save=$("saveStudentBtn"),msg=$("studentFormMessage");save.disabled=true;save.textContent="Saving…";msg.textContent="";const payload={student_code:$("studentCode").value.trim()||null,full_name:$("studentName").value.trim(),grade:$("studentGrade").value.trim()||null,section:$("studentSection").value.trim()||null,status:$("studentStatus").value};try{const {error}=await db.from("students").insert(payload);if(error)throw error;await renderPage("students");}catch(err){msg.textContent=(err.code?err.code+" — ":"")+(err.message||"Could not save student.");msg.style.color="#b42318";}finally{save.disabled=false;save.textContent="Save Student";}};}
 if(key==="dashboard"){
