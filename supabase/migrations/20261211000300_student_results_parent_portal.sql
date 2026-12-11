@@ -1,3 +1,24 @@
+-- Restore the parent-child link table if the base SQL was only partially installed.
+create table if not exists public.parent_students (
+  parent_id uuid not null references public.profiles(id) on delete cascade,
+  student_id uuid not null references public.students(id) on delete cascade,
+  primary key(parent_id, student_id)
+);
+alter table public.parent_students enable row level security;
+grant select, insert, update, delete on public.parent_students to authenticated;
+
+drop policy if exists "parent links scoped" on public.parent_students;
+create policy "parent links scoped" on public.parent_students
+for select to authenticated
+using (parent_id = auth.uid() or exists (
+  select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+));
+drop policy if exists "admin manage parent links" on public.parent_students;
+create policy "admin manage parent links" on public.parent_students
+for all to authenticated
+using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'))
+with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+
 -- Ensure the role helper exists on projects where schema.sql was not applied as a migration.
 create or replace function public.current_user_role()
 returns text
