@@ -41,6 +41,7 @@ const modules=[
 {key:"study-assistant",label:"AI Study Assistant",desc:"AI-supported study guidance"},
 {key:"students",label:"Students",desc:"Student records and class information",table:"students",cols:["student_code","full_name","grade","section","status"]},
 {key:"teachers",label:"Teachers",desc:"Teacher directory",table:"teachers",cols:["full_name","email","phone","subject"]},
+{key:"add-teacher",label:"+ Add Teacher",desc:"Register a new teacher account"},
 {key:"classes",label:"Classes",desc:"Grades, sections and homerooms",table:"classes",cols:["name","grade","section","academic_year"]},
 {key:"attendance",label:"Attendance",desc:"Daily attendance records",table:"attendance",cols:["attendance_date","student_id","status","note"]},
 {key:"exams",label:"Exams & Results",desc:"Exam schedules and student marks",table:"exams",cols:["title","subject","exam_date","total_marks"]},
@@ -223,7 +224,7 @@ status.textContent=(err.code?err.code+" — ":"")+(err.message||"Database reques
 }));
 return;
 }
-if(key==="teachers"&&profile?.role==="admin"){
+if((key==="teachers"||key==="add-teacher")&&profile?.role==="admin"){
 $("tableTitle").textContent="Teacher Registration";
 $("tableArea").innerHTML=`<div class="panel"><h3>Register New Teacher</h3><p class="muted">Create a teacher login account and add the teacher to the academy directory.</p><form id="teacherRegisterForm"><div class="form-grid"><div><label for="teacherFullName">Full name *</label><input id="teacherFullName" required minlength="2"></div><div><label for="teacherEmail">Email address *</label><input id="teacherEmail" type="email" required></div><div><label for="teacherPassword">Temporary password *</label><input id="teacherPassword" type="password" minlength="8" required autocomplete="new-password"></div><div><label for="teacherPhone">Phone</label><input id="teacherPhone" type="tel" placeholder="09..."></div><div><label for="teacherSubject">Teaching subject</label><input id="teacherSubject" placeholder="English, Mathematics..."></div></div><div class="form-actions"><button id="saveTeacherBtn" type="submit">Register Teacher</button></div><p id="teacherRegisterMessage" class="form-message" role="status"></p></form></div><div id="teacherDirectory" class="panel" style="margin-top:16px"><h3>Registered Teachers</h3><div class="empty">Loading teacher records…</div></div>`;
 const loadTeacherDirectory=async()=>{const box=$("teacherDirectory");try{const r=await db.from("teachers").select("full_name,email,phone,subject").order("full_name").limit(100);if(r.error)throw r.error;const rows=r.data||[];box.innerHTML="<h3>Registered Teachers</h3>"+(rows.length?'<table class="table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Subject</th></tr></thead><tbody>'+rows.map(x=>'<tr>'+[x.full_name,x.email,x.phone,x.subject].map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>':'<div class="empty">No teachers are registered yet. Use the form above.</div>');}catch(err){box.innerHTML='<h3>Registered Teachers</h3><div class="empty">Could not load teacher records: '+esc(err.message)+'</div>';}}; 
