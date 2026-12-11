@@ -56,10 +56,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: msg }, { status: 400, headers: cors });
     }
     const userId = authResult.id;
-    const profileRes = await fetch(base + "/rest/v1/profiles", {
-      method: "POST",
+    // The auth.users trigger create_user_profile() already inserts this profile.
+    // Update that row instead of inserting a duplicate primary key.
+    const profileRes = await fetch(base + "/rest/v1/profiles?id=eq." + encodeURIComponent(userId), {
+      method: "PATCH",
       headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ id: userId, full_name: fullName, role: type, login_id: normalizedId, auth_email: syntheticEmail })
+      body: JSON.stringify({ full_name: fullName, role: type, login_id: normalizedId, auth_email: syntheticEmail })
     });
     if (!profileRes.ok) {
       await fetch(base + "/auth/v1/admin/users/" + userId, { method: "DELETE", headers: { apikey: service, Authorization: "Bearer " + service } });
