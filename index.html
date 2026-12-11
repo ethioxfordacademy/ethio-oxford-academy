@@ -50,6 +50,7 @@ const modules=[
 {key:"reports",label:"Reports",desc:"Academic and administration reports"},
 {key:"parents",label:"Parent Portal",desc:"Linked children and their progress"},
 {key:"accounts",label:"Create Accounts",desc:"Create Parent, Student and Teacher login accounts"},
+{key:"class-assignments",label:"Class & Teacher Assignment",desc:"Place students in classes and assign teachers to classes and subjects"},
 {key:"teacher-students",label:"My Students",desc:"Students in your assigned classes"},
 {key:"teacher-learning",label:"Learning Materials",desc:"Prepare notes, books and videos"},
 {key:"teacher-homework",label:"Homework & Assignments",desc:"Create assignments and review work"},
@@ -62,7 +63,7 @@ const modules=[
 let profile=null;
 function showLogin(){ $("loginView").style.display="grid";$("appView").style.display="none";}
 function showApp(){ $("loginView").style.display="none";$("appView").style.display="block";}
-function allowedModules(){if(profile?.role==="parent")return ["dashboard","students","attendance","exams","homework","parents"];if(profile?.role==="student")return ["dashboard","my-learning","student-exams","student-attendance","student-homework","achievement","communication","student-payments","my-teachers","my-profile","timetable","calendar","digital-id","library","quiz","certificates","study-assistant"];if(profile?.role==="teacher")return ["dashboard","teacher-students","teacher-learning","teacher-homework","teacher-attendance","teacher-exams","teacher-messages","teacher-timetable","teacher-progress","reports"];return modules.filter(x=>x.key!=="accounts"||profile?.role==="admin").map(x=>x.key);}
+function allowedModules(){if(profile?.role==="parent")return ["dashboard","students","attendance","exams","homework","parents"];if(profile?.role==="student")return ["dashboard","my-learning","student-exams","student-attendance","student-homework","achievement","communication","student-payments","my-teachers","my-profile","timetable","calendar","digital-id","library","quiz","certificates","study-assistant"];if(profile?.role==="teacher")return ["dashboard","teacher-students","teacher-learning","teacher-homework","teacher-attendance","teacher-exams","teacher-messages","teacher-timetable","teacher-progress","reports"];return modules.filter(x=>x.key!=="accounts"||profile?.role==="admin").filter(x=>x.key!=="class-assignments"||profile?.role==="admin").map(x=>x.key);}
 function renderNav(active){$("nav").innerHTML='<div class="cap">Main menu</div>'+modules.filter(m=>allowedModules().includes(m.key)).map(m=>'<button class="nav '+(m.key===active?'active':'')+'" data-key="'+m.key+'">'+m.label+'</button>').join("");$("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>renderPage(b.dataset.key));}
 async function loadRows(table,cols){const {data,error}=await db.from(table).select(cols.join(",")).limit(30);if(error)throw error;return data||[];}
 function esc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -129,7 +130,7 @@ const featureQueries={
 "student-payments":async()=>db.from("payments").select("amount,currency,status,paid_at,note,created_at").eq("student_id",sid).order("created_at",{ascending:false}),
 "my-teachers":async()=>db.from("teacher_assignments").select("teachers(full_name,email,phone,subject),subjects(name),classes(name,grade,section)").eq("class_id",student.class_id),
 "timetable":async()=>db.from("timetable_entries").select("day_of_week,starts_at,ends_at,room,entry_type,subjects(name),teachers(full_name)").eq("class_id",student.class_id).order("day_of_week").order("starts_at"),
-"library":async()=>db.from("learning_resources").select("title,resource_type,description,url,subjects(name)").eq("is_published",true).in("resource_type",["pdf","note","link"]).or("grade.is.null,grade.eq."+encodeURIComponent(student.grade||"")).order("created_at",{ascending:false}),
+"library":async()=>db.from("learning_resources").select("title,resource_type,description,url,subjects(name)").eq("is_published",true).eq("class_id",student.class_id).in("resource_type",["pdf","note","link"]).order("created_at",{ascending:false}),
 "quiz":async()=>db.from("quizzes").select("id,title,subjects(name),created_at").eq("is_published",true).or("grade.is.null,grade.eq."+encodeURIComponent(student.grade||"")).order("created_at",{ascending:false}),
 "certificates":async()=>db.from("certificates").select("title,issued_on,file_url").eq("student_id",sid).order("issued_on",{ascending:false}),
 "calendar":async()=>db.from("school_events").select("title,description,event_date,event_type").gte("event_date",new Date().toISOString().slice(0,10)).order("event_date")
@@ -299,6 +300,31 @@ value.textContent="—";
 status.textContent=(err.code?err.code+" — ":"")+(err.message||"Database request failed");
 }
 }));
+return;
+}
+if(key==="class-assignments"&&profile?.role==="admin"){
+$("tableTitle").textContent="Class & Teacher Assignment";
+$("tableArea").innerHTML='<div class="panel"><h3>Assign teacher to class and subject</h3><form id="assignTeacherForm"><div class="form-grid"><div><label>Teacher *</label><select id="assignTeacher" required><option value="">Loading teachers…</option></select></div><div><label>Class *</label><select id="assignClass" required><option value="">Loading classes…</option></select></div><div><label>Subject *</label><select id="assignSubject" required><option value="">Loading subjects…</option></select></div></div><div class="form-actions"><button id="assignTeacherSave">Save teacher assignment</button></div><p id="assignTeacherMsg" class="form-message" role="status"></p></form></div><div class="panel" style="margin-top:16px"><h3>Place student in a class</h3><form id="assignStudentForm"><div class="form-grid"><div><label>Student *</label><select id="placeStudent" required><option value="">Loading students…</option></select></div><div><label>Class *</label><select id="placeClass" required><option value="">Loading classes…</option></select></div></div><div class="form-actions"><button id="placeStudentSave">Save student class</button></div><p id="placeStudentMsg" class="form-message" role="status"></p></form></div><h3 style="margin-top:22px">Current teacher assignments</h3><div id="assignmentRows" class="empty">Loading…</div><h3 style="margin-top:22px">Students and classes</h3><div id="studentClassRows" class="empty">Loading…</div>';
+try{
+const [teachers,classes,subjects,students,assignments]=await Promise.all([
+db.from("teachers").select("id,full_name,email").order("full_name"),
+db.from("classes").select("id,name,grade,section").order("name"),
+db.from("subjects").select("id,name").eq("is_active",true).order("name"),
+db.from("students").select("id,student_code,full_name,grade,section,class_id").order("full_name"),
+db.from("teacher_assignments").select("id,teachers(full_name),classes(name,grade,section),subjects(name)").order("created_at",{ascending:false})
+]);
+for(const q of [teachers,classes,subjects,students,assignments])if(q.error)throw q.error;
+const opts=(arr,label)=>arr.map(x=>'<option value="'+esc(x.id)+'">'+esc(label(x))+'</option>').join("");
+$("assignTeacher").innerHTML='<option value="">Select teacher</option>'+opts(teachers.data||[],x=>x.full_name+(x.email?" — "+x.email:""));
+$("assignClass").innerHTML='<option value="">Select class</option>'+opts(classes.data||[],x=>x.name||[x.grade,x.section].filter(Boolean).join(" "));
+$("placeClass").innerHTML='<option value="">Select class</option>'+opts(classes.data||[],x=>x.name||[x.grade,x.section].filter(Boolean).join(" "));
+$("assignSubject").innerHTML='<option value="">Select subject</option>'+opts(subjects.data||[],x=>x.name);
+$("placeStudent").innerHTML='<option value="">Select student</option>'+opts(students.data||[],x=>x.full_name+" ("+x.student_code+")");
+$("assignmentRows").innerHTML=(assignments.data||[]).length?'<table class="table"><thead><tr><th>Teacher</th><th>Class</th><th>Subject</th></tr></thead><tbody>'+(assignments.data||[]).map(x=>'<tr><td>'+esc(x.teachers?.full_name)+'</td><td>'+esc(x.classes?.name)+'</td><td>'+esc(x.subjects?.name)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">No teacher assignments yet.</div>';
+$("studentClassRows").innerHTML=(students.data||[]).length?'<table class="table"><thead><tr><th>Student</th><th>Student ID</th><th>Grade</th><th>Section</th><th>Assigned class</th></tr></thead><tbody>'+(students.data||[]).map(x=>'<tr><td>'+esc(x.full_name)+'</td><td>'+esc(x.student_code)+'</td><td>'+esc(x.grade)+'</td><td>'+esc(x.section)+'</td><td>'+esc((classes.data||[]).find(y=>y.id===x.class_id)?.name||"Not assigned")+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">No students found.</div>';
+$("assignTeacherForm").onsubmit=async e=>{e.preventDefault();const b=$("assignTeacherSave"),m=$("assignTeacherMsg");b.disabled=true;m.textContent="";try{const payload={teacher_id:$("assignTeacher").value,class_id:$("assignClass").value,subject_id:$("assignSubject").value};const {error}=await db.from("teacher_assignments").upsert(payload,{onConflict:"teacher_id,class_id,subject_id"});if(error)throw error;m.style.color="#067647";m.textContent="Teacher assigned successfully.";await renderPage("class-assignments");}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;}};
+$("assignStudentForm").onsubmit=async e=>{e.preventDefault();const b=$("placeStudentSave"),m=$("placeStudentMsg");b.disabled=true;m.textContent="";try{const selected=(students.data||[]).find(x=>x.id===$("placeStudent").value);const cls=(classes.data||[]).find(x=>x.id===$("placeClass").value);const {error}=await db.from("students").update({class_id:cls.id,grade:cls.grade||selected.grade,section:cls.section||selected.section}).eq("id",selected.id);if(error)throw error;m.style.color="#067647";m.textContent="Student assigned to class successfully.";await renderPage("class-assignments");}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;}};
+}catch(err){$("tableArea").innerHTML='<div class="empty">Could not load class assignments: '+esc(err.message||"Database error")+'</div>';}
 return;
 }
 if((key==="teachers"||key==="add-teacher")&&profile?.role==="admin"){
