@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
     const parentEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (!["parent", "student", "teacher"].includes(type) || (type === "student" && loginId.length < 3) || fullName.length < 2 || password.length < 8 || (type !== "student" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(parentEmail)))
+    if (!["parent", "student", "teacher"].includes(type) || (type === "student" && loginId.length < 3) || fullName.length < 2 || password.length < 8 || (type !== "student" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentEmail)))
       return Response.json({ error: "Enter a valid account type, ID, full name, password (at least 8 characters), and a valid parent email." }, { status: 400, headers: cors });
 
     const normalizedId = type === "student" ? loginId.toUpperCase() : null;
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
       const mapRes = await fetch(base + "/rest/v1/academy_login_accounts", {
         method: "POST",
         headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({ login_id: normalizedId, account_type: "student", auth_email: syntheticEmail })
+        body: JSON.stringify({ user_id: userId, login_id: normalizedId, account_type: "student", auth_email: syntheticEmail })
       });
       if (!mapRes.ok) throw new Error("Student ID registration failed. Contact the system administrator.");
     }
