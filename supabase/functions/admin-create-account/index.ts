@@ -44,6 +44,23 @@ Deno.serve(async (req) => {
       return Response.json({ error: "Enter a valid account type, ID, full name, password (at least 8 characters), and a valid parent email." }, { status: 400, headers: cors });
 
     const normalizedId = type === "student" ? loginId.toUpperCase() : null;
+    // Check the unique student code before creating an Auth user. This avoids
+    // leaving partial accounts when an administrator retries an existing ID.
+    if (type === "student") {
+      const existingStudentRes = await fetch(
+        base + "/rest/v1/students?select=id&student_code=eq." + encodeURIComponent(normalizedId),
+        { headers: { apikey: service, Authorization: "Bearer " + service } }
+      );
+      if (!existingStudentRes.ok) {
+        throw new Error("Could not verify Student ID availability. Please try again.");
+      }
+      const existingStudents = await existingStudentRes.json();
+      if (Array.isArray(existingStudents) && existingStudents.length > 0) {
+        return Response.json({
+          error: "Student ID " + normalizedId + " already exists. Use a new Student ID, for example EO-002."
+        }, { status: 409, headers: cors });
+      }
+    }
     const syntheticEmail = type === "student" ? crypto.randomUUID() + "@accounts.ethio-oxford.invalid" : parentEmail;
     const created = await fetch(base + "/auth/v1/admin/users", {
       method: "POST",
