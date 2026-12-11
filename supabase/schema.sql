@@ -5,7 +5,7 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
-  role text not null check (role in ('admin','teacher','parent')),
+  role text not null check (role in ('admin','teacher','parent','student')),
   created_at timestamptz not null default now()
 );
 create table if not exists public.classes (
