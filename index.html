@@ -50,5 +50,5 @@ $("password").value="";
 window.addEventListener("pageshow",()=>{ $("password").value=""; });
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!db){$("notice").textContent="Login service did not load. Refresh and try again.";return;}const b=$("loginBtn");b.disabled=true;b.textContent="Signing in…";$("notice").textContent="";try{const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await enter(data.user);}catch(err){$("notice").textContent=err.message||"Unable to sign in.";}finally{b.disabled=false;b.textContent="Sign in";}});
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();profile=null;showLogin();};
-(async()=>{if(!db){$("notice").textContent="Login service could not load. Check your internet connection.";return;}const {data}=await db.auth.getSession();if(data.session)await enter(data.session.user);})();
+(async()=>{if(!db){$("notice").textContent="Login service could not load. Check your internet connection.";return;}await db.auth.signOut();profile=null;showLogin();})();
 </script></body></html>
