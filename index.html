@@ -59,7 +59,7 @@ value.textContent=String(count??0);
 status.textContent="Total records";
 }catch(err){
 value.textContent="—";
-status.textContent="Could not load";
+status.textContent=(err.code?err.code+" — ":"")+(err.message||"Database request failed");
 }
 }));
 return;
