@@ -234,6 +234,8 @@ $("tableArea").innerHTML=`<form id="accountForm">
 <div><label for="newAccountName">Full name *</label><input id="newAccountName" required minlength="2" maxlength="120"></div>
 <div><label for="newAccountPassword">Temporary password *</label><input id="newAccountPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
 <div class="emailAccount"><label for="newParentEmail">Email address *</label><input id="newParentEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
+<div class="teacherOnly" hidden><label for="newTeacherPhone">Teacher phone</label><input id="newTeacherPhone" type="tel" placeholder="09..."></div>
+<div class="teacherOnly" hidden><label for="newTeacherSubject">Teaching subject</label><input id="newTeacherSubject" placeholder="e.g. English, Mathematics"></div>
 <div class="studentOnly"><label for="newAccountGrade">Grade</label><input id="newAccountGrade" placeholder="e.g. Grade 8"></div>
 <div class="studentOnly"><label for="newAccountSection">Section</label><input id="newAccountSection" placeholder="e.g. A"></div>
 <div class="parentOnly" hidden><label for="linkedStudentCode">Child Student ID (optional)</label><input id="linkedStudentCode" placeholder="Enter existing Student ID"></div>
@@ -242,12 +244,12 @@ $("tableArea").innerHTML=`<form id="accountForm">
 <div id="accountMessage" class="form-message" role="status" aria-live="polite"></div>
 </form>`;
 const type=$("newAccountType");
-const refreshFields=()=>{document.querySelectorAll(".studentOnly").forEach(x=>x.hidden=type.value!=="student");document.querySelectorAll(".parentOnly").forEach(x=>x.hidden=type.value!=="parent");document.querySelectorAll(".emailAccount").forEach(x=>x.hidden=type.value==="student");$("newParentEmail").required=type.value!=="student";$("newParentEmail").placeholder=type.value==="parent"?"parent@example.com":"teacher@example.com";$("newAccountId").required=type.value==="student";};
+const refreshFields=()=>{document.querySelectorAll(".studentOnly").forEach(x=>x.hidden=type.value!=="student");document.querySelectorAll(".parentOnly").forEach(x=>x.hidden=type.value!=="parent");document.querySelectorAll(".emailAccount").forEach(x=>x.hidden=type.value==="student");document.querySelectorAll(".teacherOnly").forEach(x=>x.hidden=type.value!=="teacher");$("newParentEmail").required=type.value!=="student";$("newParentEmail").placeholder=type.value==="parent"?"parent@example.com":"teacher@example.com";$("newAccountId").required=type.value==="student";};
 type.onchange=refreshFields;refreshFields();
 $("accountForm").onsubmit=async e=>{
 e.preventDefault();const btn=$("createAccountBtn"),msg=$("accountMessage");btn.disabled=true;btn.textContent="Creating…";msg.textContent="";
 try{
-const {data,error}=await db.functions.invoke("admin-create-account",{body:{account_type:type.value,login_id:$("newAccountId").value.trim(),email:$("newParentEmail").value.trim(),full_name:$("newAccountName").value.trim(),password:$("newAccountPassword").value,grade:$("newAccountGrade").value.trim(),section:$("newAccountSection").value.trim(),student_code:$("linkedStudentCode").value.trim()}});
+const {data,error}=await db.functions.invoke("admin-create-account",{body:{account_type:type.value,login_id:$("newAccountId").value.trim(),email:$("newParentEmail").value.trim(),full_name:$("newAccountName").value.trim(),password:$("newAccountPassword").value,grade:$("newAccountGrade").value.trim(),section:$("newAccountSection").value.trim(),student_code:$("linkedStudentCode").value.trim(),phone:$("newTeacherPhone").value.trim(),subject:$("newTeacherSubject").value.trim()}});
 if(error)throw error;if(data?.error)throw new Error(data.error);
 msg.style.color="#067647";msg.textContent=type.value==="student"?"Student account created. Student ID: "+data.login_id+". Share the password privately.":(type.value==="parent"?"Parent":"Teacher")+" account created. Login email: "+$("newParentEmail").value.trim()+". Share the password privately.";
 $("accountForm").reset();refreshFields();
