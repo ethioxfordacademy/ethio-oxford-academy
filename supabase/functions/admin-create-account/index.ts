@@ -22,8 +22,13 @@ Deno.serve(async (req) => {
       headers: { apikey: service, Authorization: "Bearer " + service }
     });
     const adminProfiles = await adminProfileRes.json();
-    if (!adminProfileRes.ok || adminProfiles?.[0]?.role !== "admin")
-      return Response.json({ error: "Only an administrator can create accounts." }, { status: 403, headers: cors });
+    if (!adminProfileRes.ok || adminProfiles?.[0]?.role !== "admin") {
+      const actualRole = adminProfiles?.[0]?.role || "no profile";
+      const signedInEmail = typeof adminUser.email === "string" ? adminUser.email : "unknown email";
+      return Response.json({
+        error: "Admin check failed. Signed-in account: " + signedInEmail + ". Profile role found: " + actualRole + ". Please sign in with the administrator account."
+      }, { status: 403, headers: cors });
+    }
 
     const body = await req.json();
     const type = body.account_type;
