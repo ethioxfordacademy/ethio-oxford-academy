@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
       const teacherRes = await fetch(base + "/rest/v1/teachers", {
         method: "POST",
         headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({ profile_id: userId, full_name: fullName, email: parentEmail, phone: typeof body.phone === "string" ? body.phone.trim() : null, subject: typeof body.subject === "string" ? body.subject.trim() : null })
+        body: JSON.stringify({ teacher_code: "TCH-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase(), profile_id: userId, full_name: fullName, email: parentEmail, phone: typeof body.phone === "string" ? body.phone.trim() : null, subject: typeof body.subject === "string" ? body.subject.trim() : null })
       });
       if (!teacherRes.ok) {
         await fetch(base + "/rest/v1/profiles?id=eq." + userId, { method: "DELETE", headers: { apikey: service, Authorization: "Bearer " + service } });
