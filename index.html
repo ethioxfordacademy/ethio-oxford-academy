@@ -1,119 +1,52 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#142b50">
-  <title>Ethio-Oxford Academy | Admin Login</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      padding: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: Arial, sans-serif;
-      background: #eef2f8;
-    }
-    .login-box {
-      width: 100%;
-      max-width: 420px;
-      padding: 35px;
-      background: #fff;
-      border-radius: 18px;
-      box-shadow: 0 5px 25px #0002;
-    }
-    h1, h2 { color: #142b50; text-align: center; }
-    h1 { margin-bottom: 8px; }
-    .subtitle { margin-top: 0; text-align: center; color: #667085; }
-    label { display: block; margin-top: 20px; color: #344054; }
-    input {
-      width: 100%;
-      padding: 14px;
-      margin-top: 8px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      font-size: 16px;
-    }
-    input:focus { outline: 2px solid #84adff; border-color: #175cd3; }
-    button {
-      width: 100%;
-      padding: 15px;
-      margin-top: 25px;
-      border: 0;
-      border-radius: 8px;
-      background: #142b50;
-      color: white;
-      font-size: 17px;
-      cursor: pointer;
-    }
-    button:disabled { opacity: .65; cursor: wait; }
-    #message { min-height: 24px; margin-top: 15px; text-align: center; color: #b42318; }
-    #message.success { color: #067647; }
-  </style>
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142b50"><title>Ethio-Oxford Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#142b50;--blue:#2457a7;--bg:#f3f6fb;--ink:#182230;--muted:#667085;--line:#e4e9f1}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}button,input{font:inherit}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}.login{width:min(100%,420px);background:#fff;padding:34px;border-radius:18px;box-shadow:0 12px 35px #142b5018}
+h1,h2,h3{color:var(--navy)}.login h1{text-align:center;margin:0}.sub{text-align:center;color:var(--muted)}label{display:block;margin:18px 0 7px;font-weight:600}input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px}button{border:0;border-radius:9px;padding:12px 16px;background:var(--navy);color:#fff;cursor:pointer}button:disabled{opacity:.6}.wide{width:100%;margin-top:22px}#notice{color:#b42318;min-height:22px}.shell{display:none;min-height:100vh}.top{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:2}.brand{font-weight:800;color:var(--navy);letter-spacing:.4px}.user{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}.layout{display:flex;min-height:calc(100vh - 66px)}aside{width:235px;background:var(--navy);padding:20px 12px;color:white;flex-shrink:0}aside .cap{font-size:11px;color:#b8c8e1;text-transform:uppercase;padding:12px}.nav{display:block;width:100%;text-align:left;background:transparent;color:#eaf0f9;padding:12px;border-radius:8px;margin:3px 0}.nav.active,.nav:hover{background:#ffffff20}main.content{padding:28px;width:100%;min-width:0}.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.heading h1{margin:0}.muted{color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:22px 0}.card,.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:20px}.card strong{display:block;font-size:28px;color:var(--navy);margin-top:8px}.panel{overflow:auto}.panel h3{margin-top:0}.table{width:100%;border-collapse:collapse;min-width:520px}.table th,.table td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:14px}.table th{color:var(--muted);background:#f8fafc}.empty{padding:24px;text-align:center;color:var(--muted)}.tag{display:inline-block;background:#eef4ff;color:#2457a7;border-radius:20px;padding:5px 9px;font-size:12px}.logout{background:#eef2f7;color:var(--navy)}.mobile{display:none}
+@media(max-width:720px){.layout{display:block}aside{width:100%;display:flex;overflow:auto;padding:8px}.cap{display:none}aside .nav{white-space:nowrap;width:auto;margin:0 3px}.top{padding:0 14px}.user span{display:none}main.content{padding:18px}.mobile{display:block}}
+</style></head>
 <body>
-  <main class="login-box">
-    <h1>ETHIO-OXFORD</h1>
-    <p class="subtitle">Language &amp; Tutoring Academy</p>
-    <h2>Admin Login</h2>
-
-    <form id="loginForm">
-      <label for="email">Email Address</label>
-      <input id="email" name="email" type="email" autocomplete="username" required>
-
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-
-      <button id="submitButton" type="submit">Sign In</button>
-    </form>
-    <p id="message" role="status" aria-live="polite"></p>
-  </main>
-
-  <script>
-    // Use the Supabase project URL, not the REST endpoint URL.
-    const SUPABASE_URL = "https://cidifqqgjtcettnxgbgi.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_PDgxDPiiWxJYH5FgWKr6JQ_ZRJ724MZ";
-
-    const form = document.getElementById("loginForm");
-    const button = document.getElementById("submitButton");
-    const message = document.getElementById("message");
-
-    let supabaseClient = null;
-    if (window.supabase && window.supabase.createClient) {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    } else {
-      message.textContent = "Login service could not load. Check your internet connection and refresh.";
-    }
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!supabaseClient) return;
-
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-
-      button.disabled = true;
-      button.textContent = "Signing in...";
-      message.classList.remove("success");
-      message.textContent = "Please wait...";
-
-      try {
-        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-
-        message.textContent = "Login successful. Authentication is complete.";
-        message.classList.add("success");
-      } catch (error) {
-        message.textContent = error.message || "Unable to sign in. Please try again.";
-      } finally {
-        button.disabled = false;
-        button.textContent = "Sign In";
-      }
-    });
-  </script>
-</body>
-</html>
+<section class="login-wrap" id="loginView"><div class="login"><h1>ETHIO-OXFORD</h1><p class="sub">Language &amp; Tutoring Academy</p><h2 style="text-align:center">Sign in</h2>
+<form id="loginForm"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button class="wide" id="loginBtn">Sign in</button></form><p id="notice" role="status"></p></div></section>
+<div class="shell" id="appView"><header class="top"><div class="brand">ETHIO-OXFORD ACADEMY</div><div class="user"><span id="userLabel"></span><button class="logout" id="logoutBtn">Sign out</button></div></header>
+<div class="layout"><aside id="nav"></aside><main class="content"><div class="heading"><div><h1 id="pageTitle">Dashboard</h1><p class="muted" id="pageDesc">School management overview</p></div><span class="tag" id="roleTag">Account</span></div><section class="cards" id="cards"></section><section class="panel"><h3 id="tableTitle">Recent information</h3><div id="tableArea" class="empty">Loading…</div></section></main></div></div>
+<script>
+const SUPABASE_URL="https://cidifqqgjtcettnxgbgi.supabase.co";
+const SUPABASE_KEY="sb_publishable_PDgxDPiiWxJYH5FgWKr6JQ_ZRJ724MZ";
+const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const modules=[
+{key:"dashboard",label:"Dashboard",desc:"School management overview"},
+{key:"students",label:"Students",desc:"Student records and class information",table:"students",cols:["student_code","full_name","grade","section","status"]},
+{key:"teachers",label:"Teachers",desc:"Teacher directory",table:"teachers",cols:["full_name","email","phone","subject"]},
+{key:"classes",label:"Classes",desc:"Grades, sections and homerooms",table:"classes",cols:["name","grade","section","academic_year"]},
+{key:"attendance",label:"Attendance",desc:"Daily attendance records",table:"attendance",cols:["attendance_date","student_id","status","note"]},
+{key:"exams",label:"Exams & Results",desc:"Exam schedules and student marks",table:"exams",cols:["title","subject","exam_date","total_marks"]},
+{key:"homework",label:"Homework",desc:"Assignments and due dates",table:"homework",cols:["title","subject","due_date","class_id"]},
+{key:"payments",label:"Payments",desc:"Fee and payment records",table:"payments",cols:["student_id","amount","currency","status","paid_at"]},
+{key:"reports",label:"Reports",desc:"Academic and administration reports"},
+{key:"parents",label:"Parent Portal",desc:"Linked children and their progress"}
+];
+let profile=null;
+function showLogin(){ $("loginView").style.display="grid";$("appView").style.display="none";}
+function showApp(){ $("loginView").style.display="none";$("appView").style.display="block";}
+function allowedModules(){return profile?.role==="parent"?["dashboard","students","attendance","exams","homework","parents"]:modules.map(x=>x.key);}
+function renderNav(active){$("nav").innerHTML='<div class="cap">Main menu</div>'+modules.filter(m=>allowedModules().includes(m.key)).map(m=>'<button class="nav '+(m.key===active?'active':'')+'" data-key="'+m.key+'">'+m.label+'</button>').join("");$("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>renderPage(b.dataset.key));}
+async function loadRows(table,cols){const {data,error}=await db.from(table).select(cols.join(",")).limit(30);if(error)throw error;return data||[];}
+function esc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function renderPage(key){const m=modules.find(x=>x.key===key)||modules[0];renderNav(key);$("pageTitle").textContent=m.label;$("pageDesc").textContent=m.desc;$("cards").innerHTML="";$("tableTitle").textContent=m.table?m.label:"Welcome";$("tableArea").innerHTML='<div class="empty">Loading…</div>';
+if(key==="dashboard"){ $("cards").innerHTML=['Students','Teachers','Classes','Exams'].map((x,i)=>'<div class="card"><span class="muted">'+x+'</span><strong>—</strong><small class="muted">Connect database to load totals</small></div>').join("");$("tableArea").innerHTML='<div class="empty">Welcome to Ethio-Oxford Academy. Use the menu to open a school module. Database setup is required before records can appear.</div>';return;}
+if(key==="parents"){ $("tableArea").innerHTML='<div class="empty">Parent accounts will see only children linked to their account after the database setup and parent-student links are added.</div>';return;}
+if(!m.table){$("tableArea").innerHTML='<div class="empty">This reporting module is planned. Its data source must be configured before reports can be generated.</div>';return;}
+try{const rows=await loadRows(m.table,m.cols);if(!rows.length){$("tableArea").innerHTML='<div class="empty">No records found yet. Add records after completing the database setup.</div>';return;}$("tableArea").innerHTML='<table class="table"><thead><tr>'+m.cols.map(c=>'<th>'+esc(c.replaceAll("_"," "))+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+m.cols.map(c=>'<td>'+esc(r[c])+'</td>').join("")+'</tr>').join("")+'</tbody></table>';}catch(e){$("tableArea").innerHTML='<div class="empty">Could not load records. Run the database setup SQL and check your Supabase access policies.<br><small>'+esc(e.message)+'</small></div>';}}
+async function enter(user){const {data,error}=await db.from("profiles").select("full_name,role").eq("id",user.id).maybeSingle();if(error||!data){await db.auth.signOut();$("notice").textContent="Account profile is missing. Ask the administrator to assign your school role.";showLogin();return;}profile=data;$("userLabel").textContent=data.full_name||user.email;$("roleTag").textContent=data.role;$("notice").textContent="";showApp();renderPage("dashboard");}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!db){$("notice").textContent="Login service did not load. Refresh and try again.";return;}const b=$("loginBtn");b.disabled=true;b.textContent="Signing in…";$("notice").textContent="";try{const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await enter(data.user);}catch(err){$("notice").textContent=err.message||"Unable to sign in.";}finally{b.disabled=false;b.textContent="Sign in";}});
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();profile=null;showLogin();};
+(async()=>{if(!db){$("notice").textContent="Login service could not load. Check your internet connection.";return;}const {data}=await db.auth.getSession();if(data.session)await enter(data.session.user);})();
+</script></body></html>
