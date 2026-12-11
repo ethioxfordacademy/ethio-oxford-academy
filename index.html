@@ -163,6 +163,29 @@ for(const r of result)if(r.error)throw r.error;
 set(featureTitles[key],featureDescs[key],'<h3>Messages from teachers / administration</h3>'+table(["Subject","Message","Date"],(result[0].data||[]).map(x=>[escLocal(x.subject),escLocal(x.body),escLocal(x.created_at)]))+'<h3>Notifications</h3>'+table(["Title","Notice","Date"],(result[1].data||[]).map(x=>[escLocal(x.title),escLocal(x.body),escLocal(x.created_at)])));return;
 }
 if(result.error)throw result.error;
+if(key==="student-homework"){
+const hwRows=result.data||[];
+const sr2=await db.from("homework_submissions").select("homework_id,submission_text,submitted_at,score,feedback").eq("student_id",sid);
+if(sr2.error)throw sr2.error;
+const submitted=new Map((sr2.data||[]).map(x=>[x.homework_id,x]));
+const cards=hwRows.map(h=>{
+const sub=submitted.get(h.id);
+let body="";
+if(sub){
+body="<p><strong>Submitted:</strong> "+escLocal(sub.submitted_at)+"</p><p><strong>Your answer:</strong> "+escLocal(sub.submission_text)+"</p><p><strong>Score:</strong> "+escLocal(sub.score??"Not graded")+"</p><p><strong>Feedback:</strong> "+escLocal(sub.feedback||"Not reviewed yet")+"</p>";
+}else{
+body="<form data-homework-submit='"+escLocal(h.id)+"'><label>Your answer *</label><textarea name='submission_text' rows='4' required maxlength='10000'></textarea><button type='submit'>Submit homework</button><span class='form-message' role='status'></span></form>";
+}
+return "<div class='panel' style='margin:12px 0'><h3>"+escLocal(h.title)+"</h3><p><strong>Subject:</strong> "+escLocal(h.subject)+" &nbsp; <strong>Deadline:</strong> "+escLocal(h.due_date)+"</p><p>"+escLocal(h.description)+"</p>"+body+"</div>";
+}).join("");
+set(featureTitles[key],featureDescs[key],cards||"<div class='empty'>No published homework for your class yet.</div>");
+document.querySelectorAll("[data-homework-submit]").forEach(form=>form.onsubmit=async e=>{
+e.preventDefault();const b=form.querySelector("button"),m=form.querySelector(".form-message");b.disabled=true;b.textContent="Submitting…";
+try{const {error}=await db.from("homework_submissions").insert({homework_id:form.dataset.homeworkSubmit,student_id:sid,submission_text:form.elements.submission_text.value.trim()});if(error)throw error;m.style.color="#067647";m.textContent="Homework submitted successfully.";await renderPage("student-homework");}
+catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;b.disabled=false;b.textContent="Submit homework";}
+});
+return;
+}
 let rows=[];
 if(key==="my-learning"||key==="library")rows=(result.data||[]).map(x=>[escLocal(x.title),escLocal(x.subjects?.name),escLocal(x.resource_type),escLocal(x.description),link(x.url,"Open resource")]);
 else if(key==="student-homework")rows=(result.data||[]).map(x=>[escLocal(x.title),escLocal(x.subject),escLocal(x.description),escLocal(x.due_date)]);
