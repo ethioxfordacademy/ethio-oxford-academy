@@ -74,3 +74,5 @@ using (
 drop policy if exists "admin manage payments" on public.payments;
 create policy "admin manage payments" on public.payments for all to authenticated
 using (public.current_user_role() = 'admin') with check (public.current_user_role() = 'admin');
+
+-- This migration is safe to re-run because all table and policy operations are guarded.
