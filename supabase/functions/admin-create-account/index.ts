@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const profileRes = await fetch(base + "/rest/v1/profiles", {
       method: "POST",
       headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ id: userId, full_name: fullName, role: type })
+      body: JSON.stringify({ id: userId, full_name: fullName, role: type, login_id: normalizedId, auth_email: syntheticEmail })
     });
     if (!profileRes.ok) {
       await fetch(base + "/auth/v1/admin/users/" + userId, { method: "DELETE", headers: { apikey: service, Authorization: "Bearer " + service } });
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
       const studentRes = await fetch(base + "/rest/v1/students", {
         method: "POST",
         headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({ student_code: normalizedId, full_name: fullName, grade: body.grade || null, section: body.section || null, status: "active" })
+        body: JSON.stringify({ student_code: normalizedId, full_name: fullName, grade: body.grade || null, section: body.section || null, status: "active", profile_id: userId })
       });
       if (!studentRes.ok) {
         await fetch(base + "/rest/v1/profiles?id=eq." + userId, { method: "DELETE", headers: { apikey: service, Authorization: "Bearer " + service } });
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
     const mapRes = await fetch(base + "/rest/v1/academy_login_accounts", {
       method: "POST",
       headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ user_id: userId, login_id: normalizedId, account_type: type, auth_email: syntheticEmail })
+      body: JSON.stringify({ login_id: normalizedId, account_type: type, auth_email: syntheticEmail })
     });
     if (!mapRes.ok) throw new Error("Account was created but ID registration failed. Contact the system administrator.");
     return Response.json({ success: true, login_id: normalizedId, account_type: type }, { headers: { ...cors, "Content-Type": "application/json" } });
