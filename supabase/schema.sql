@@ -175,3 +175,10 @@ using (public.current_user_role() = 'admin') with check (public.current_user_rol
 -- Example (replace UUID and name with real values):
 -- insert into public.profiles(id, full_name, role) values ('AUTH-USER-UUID','School Administrator','admin');
 -- Add parent-child relationships to parent_students only after creating both records.
+
+
+-- API privileges for signed-in academy users.
+-- Row Level Security policies above still control which records each role can access.
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
