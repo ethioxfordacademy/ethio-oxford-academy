@@ -30,6 +30,37 @@ as $$
   select role from public.profiles where id = auth.uid()
 $$;
 
+-- Ensure the exam and result tables exist when the original schema was installed only partially.
+create table if not exists public.exams (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  subject text not null,
+  exam_date date,
+  total_marks numeric(7,2) not null default 100,
+  class_id uuid,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.exam_results (
+  id uuid primary key default gen_random_uuid(),
+  exam_id uuid not null references public.exams(id) on delete cascade,
+  student_id uuid not null references public.students(id) on delete cascade,
+  marks numeric(7,2) not null check(marks >= 0),
+  remark text,
+  unique(exam_id, student_id)
+);
+alter table public.exams enable row level security;
+alter table public.exam_results enable row level security;
+grant select, insert, update, delete on public.exams, public.exam_results to authenticated;
+
+drop policy if exists "exams visible to signed in" on public.exams;
+create policy "exams visible to signed in" on public.exams
+for select to authenticated using (true);
+drop policy if exists "admin manage exams" on public.exams;
+create policy "admin manage exams" on public.exams
+for all to authenticated
+using (public.current_user_role() = 'admin')
+with check (public.current_user_role() = 'admin');
+
 -- Let students read only their own attendance and exam results.
 -- Parents continue to read only records for children linked to their account.
 drop policy if exists "attendance scoped read" on public.attendance;
