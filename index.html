@@ -75,6 +75,7 @@ $("tableArea").innerHTML=`<form id="accountForm">
 <div><label for="newAccountId">Login ID *</label><input id="newAccountId" required minlength="3" maxlength="40" placeholder="e.g. EO-001"></div>
 <div><label for="newAccountName">Full name *</label><input id="newAccountName" required minlength="2" maxlength="120"></div>
 <div><label for="newAccountPassword">Temporary password *</label><input id="newAccountPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
+<div class="parentOnly" hidden><label for="newParentEmail">Parent Email *</label><input id="newParentEmail" type="email" autocomplete="email" placeholder="parent@example.com"></div>
 <div class="studentOnly"><label for="newAccountGrade">Grade</label><input id="newAccountGrade" placeholder="e.g. Grade 8"></div>
 <div class="studentOnly"><label for="newAccountSection">Section</label><input id="newAccountSection" placeholder="e.g. A"></div>
 <div class="parentOnly" hidden><label for="linkedStudentCode">Child Student ID (optional)</label><input id="linkedStudentCode" placeholder="Enter existing Student ID"></div>
@@ -83,12 +84,12 @@ $("tableArea").innerHTML=`<form id="accountForm">
 <div id="accountMessage" class="form-message" role="status" aria-live="polite"></div>
 </form>`;
 const type=$("newAccountType");
-const refreshFields=()=>{document.querySelectorAll(".studentOnly").forEach(x=>x.hidden=type.value!=="student");document.querySelectorAll(".parentOnly").forEach(x=>x.hidden=type.value!=="parent");};
+const refreshFields=()=>{document.querySelectorAll(".studentOnly").forEach(x=>x.hidden=type.value!=="student");document.querySelectorAll(".parentOnly").forEach(x=>x.hidden=type.value!=="parent");$("newParentEmail").required=type.value==="parent";};
 type.onchange=refreshFields;refreshFields();
 $("accountForm").onsubmit=async e=>{
 e.preventDefault();const btn=$("createAccountBtn"),msg=$("accountMessage");btn.disabled=true;btn.textContent="Creating…";msg.textContent="";
 try{
-const {data,error}=await db.functions.invoke("admin-create-account",{body:{account_type:type.value,login_id:$("newAccountId").value.trim(),full_name:$("newAccountName").value.trim(),password:$("newAccountPassword").value,grade:$("newAccountGrade").value.trim(),section:$("newAccountSection").value.trim(),student_code:$("linkedStudentCode").value.trim()}});
+const {data,error}=await db.functions.invoke("admin-create-account",{body:{account_type:type.value,login_id:$("newAccountId").value.trim(),email:$("newParentEmail").value.trim(),full_name:$("newAccountName").value.trim(),password:$("newAccountPassword").value,grade:$("newAccountGrade").value.trim(),section:$("newAccountSection").value.trim(),student_code:$("linkedStudentCode").value.trim()}});
 if(error)throw error;if(data?.error)throw new Error(data.error);
 msg.style.color="#067647";msg.textContent="Account created successfully. Give this ID to the user: "+data.login_id+". Share the password privately and ask them to change it after first login.";
 $("accountForm").reset();refreshFields();
