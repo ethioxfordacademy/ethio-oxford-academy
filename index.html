@@ -84,7 +84,7 @@ $("tableArea").innerHTML=`<form id="accountForm">
 <div id="accountMessage" class="form-message" role="status" aria-live="polite"></div>
 </form>`;
 const type=$("newAccountType");
-const refreshFields=()=>{document.querySelectorAll(".studentOnly").forEach(x=>x.hidden=type.value!=="student");document.querySelectorAll(".parentOnly").forEach(x=>x.hidden=type.value!=="parent");$("newParentEmail").required=type.value!=="student";$("newParentEmail").placeholder=type.value==="parent"?"parent@example.com":"teacher@example.com";$("newAccountId").required=type.value==="student";};
+const refreshFields=()=>{document.querySelectorAll(".studentOnly").forEach(x=>x.hidden=type.value!=="student");document.querySelectorAll(".parentOnly").forEach(x=>x.hidden=type.value!=="parent");document.querySelectorAll(".emailAccount").forEach(x=>x.hidden=type.value==="student");$("newParentEmail").required=type.value!=="student";$("newParentEmail").placeholder=type.value==="parent"?"parent@example.com":"teacher@example.com";$("newAccountId").required=type.value==="student";};
 type.onchange=refreshFields;refreshFields();
 $("accountForm").onsubmit=async e=>{
 e.preventDefault();const btn=$("createAccountBtn"),msg=$("accountMessage");btn.disabled=true;btn.textContent="Creating…";msg.textContent="";
