@@ -78,7 +78,7 @@ const sid=student.id;
 const [att,res,exams]=await Promise.all([
 db.from("attendance").select("attendance_date,status").eq("student_id",sid).order("attendance_date",{ascending:false}).limit(120),
 db.from("exam_results").select("marks,remark,exams(title,subject,exam_date,total_marks)").eq("student_id",sid).limit(100),
-db.from("exams").select("title,subject,exam_date,total_marks").gte("exam_date",new Date().toISOString().slice(0,10)).order("exam_date",{ascending:true}).limit(10)
+db.from("exams").select("title,subject,exam_date,total_marks").eq("is_published",true).eq("class_id",student.class_id).gte("exam_date",new Date().toISOString().slice(0,10)).order("exam_date",{ascending:true}).limit(10)
 ]);
 for(const r of [att,res,exams])if(r.error)throw r.error;
 const records=att.data||[],present=records.filter(x=>String(x.status||"").toLowerCase()==="present").length;
@@ -122,8 +122,8 @@ if(key==="my-profile"){
 set("My Profile","Your complete student information and academic summary",'<div class="panel"><h3>Personal & School Information</h3><table class="table"><tbody>'+[['Full name',student.full_name],['Student ID / Code',student.student_code],['Grade',student.grade],['Section',student.section],['Enrollment status',student.status],['Linked account email',profile.email||"Not available"]].map(x=>'<tr><th>'+escLocal(x[0])+'</th><td>'+escLocal(x[1])+'</td></tr>').join("")+'</tbody></table><h3 style="margin-top:24px">Attendance Summary</h3><div class="cards">'+card("Present",present,"Recorded days")+card("Absent",absent,"Recorded days")+card("Late",late,"Recorded days")+card("Attendance rate",pct+"%","Present ÷ all recorded days")+'</div><h3>Recent Attendance</h3>'+(records.length?'<table class="table"><thead><tr><th>Date</th><th>Status</th></tr></thead><tbody>'+records.slice(0,15).map(x=>'<tr><td>'+escLocal(x.attendance_date)+'</td><td>'+escLocal(x.status)+'</td></tr>').join("")+'</tbody></table>':'<p class="muted">No attendance records have been published.</p>')+'<h3 style="margin-top:24px">Academic Summary</h3><p>Published exam results: <strong>'+results.length+'</strong> &nbsp; Average score: <strong>'+escLocal(avg)+'</strong></p></div>');return;
 }
 const featureQueries={
-"my-learning":async()=>db.from("learning_resources").select("title,resource_type,description,url,subjects(name)").eq("is_published",true).or("grade.is.null,grade.eq."+encodeURIComponent(student.grade||"")).order("created_at",{ascending:false}),
-"student-homework":async()=>{let q=db.from("homework").select("title,subject,description,due_date,class_id");q=student.class_id?q.or("class_id.is.null,class_id.eq."+student.class_id):q.is("class_id",null);return q.order("due_date",{ascending:true});},
+"my-learning":async()=>db.from("learning_resources").select("title,resource_type,description,url,subjects(name)").eq("is_published",true).eq("class_id",student.class_id).order("created_at",{ascending:false}),
+"student-homework":async()=>db.from("homework").select("title,subject,description,due_date,class_id").eq("is_published",true).eq("class_id",student.class_id).order("due_date",{ascending:true}),
 "achievement":async()=>Promise.all([db.from("student_achievements").select("title,description,achieved_on").eq("student_id",sid).order("achieved_on",{ascending:false}),db.from("exam_results").select("marks,remark,exams(title,subject,total_marks)").eq("student_id",sid)]),
 "communication":async()=>Promise.all([db.from("messages").select("subject,body,created_at,read_at").eq("recipient_id",profile.id).order("created_at",{ascending:false}).limit(50),db.from("notifications").select("title,body,created_at,read_at").eq("recipient_id",profile.id).order("created_at",{ascending:false}).limit(50)]),
 "student-payments":async()=>db.from("payments").select("amount,currency,status,paid_at,note,created_at").eq("student_id",sid).order("created_at",{ascending:false}),
@@ -259,9 +259,13 @@ set(table(["Student","Student ID","Exam","Marks","Total","Feedback"],(r.data||[]
 return;
 }
 if(key==="teacher-messages"){
-const r=await db.from("messages").select("subject,body,created_at,recipient_id").eq("sender_id",profile.id).order("created_at",{ascending:false}).limit(100);
-if(r.error)throw r.error;
-set(table(["Subject","Message","Date","Recipient profile"],(r.data||[]).map(x=>[escHtml(x.subject),escHtml(x.body),escHtml(x.created_at),escHtml(x.recipient_id)])));
+const sr=await db.from("students").select("id,full_name,student_code,class_id,profile_id").in("class_id",classIds).order("full_name");
+if(sr.error)throw sr.error;
+const studentOptions=(sr.data||[]).filter(x=>x.profile_id).map(x=>'<option value="'+escHtml(x.profile_id)+'">'+escHtml(x.full_name+" ("+x.student_code+")")+'</option>').join("");
+const sent=await db.from("messages").select("subject,body,created_at,recipient_id").eq("sender_id",profile.id).order("created_at",{ascending:false}).limit(100);
+if(sent.error)throw sent.error;
+set('<div class="panel"><h3>Send message to students</h3><form id="teacherMessageForm"><div class="form-grid"><div><label>Recipient *</label><select id="msgRecipient" required><option value="">Select student</option>'+studentOptions+'</select></div><div><label>Subject *</label><input id="msgSubject" required maxlength="150"></div><div style="grid-column:1/-1"><label>Message *</label><textarea id="msgBody" rows="4" required></textarea></div></div><div class="form-actions"><button id="msgSend">Send message</button></div><p id="msgStatus" class="form-message" role="status"></p></form></div><h3 style="margin-top:22px">Sent messages</h3>'+table(["Subject","Message","Date","Recipient profile"],(sent.data||[]).map(x=>[escHtml(x.subject),escHtml(x.body),escHtml(x.created_at),escHtml(x.recipient_id)])));
+$("teacherMessageForm").onsubmit=async e=>{e.preventDefault();const b=$("msgSend"),m=$("msgStatus");b.disabled=true;b.textContent="Sending…";m.textContent="";try{const {error}=await db.from("messages").insert({sender_id:profile.id,recipient_id:$("msgRecipient").value,subject:$("msgSubject").value.trim(),body:$("msgBody").value.trim()});if(error)throw error;m.style.color="#067647";m.textContent="Message sent to student."; $("teacherMessageForm").reset();}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;b.textContent="Send message";}};
 return;
 }
 if(key==="teacher-timetable"){
