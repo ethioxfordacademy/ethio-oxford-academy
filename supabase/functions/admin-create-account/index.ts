@@ -31,10 +31,10 @@ Deno.serve(async (req) => {
     const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
     const parentEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (!["parent", "student"].includes(type) || loginId.length < 3 || fullName.length < 2 || password.length < 8 || (type === "parent" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(parentEmail)))
+    if (!["parent", "student"].includes(type) || (type === "student" && loginId.length < 3) || fullName.length < 2 || password.length < 8 || (type === "parent" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(parentEmail)))
       return Response.json({ error: "Enter a valid account type, ID, full name, password (at least 8 characters), and a valid parent email." }, { status: 400, headers: cors });
 
-    const normalizedId = loginId.toUpperCase();
+    const normalizedId = type === "student" ? loginId.toUpperCase() : null;
     const syntheticEmail = type === "parent" ? parentEmail : crypto.randomUUID() + "@accounts.ethio-oxford.invalid";
     const created = await fetch(base + "/auth/v1/admin/users", {
       method: "POST",
