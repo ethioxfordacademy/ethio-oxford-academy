@@ -18,15 +18,19 @@ Deno.serve(async (req) => {
     const who = await fetch(base + "/auth/v1/user", { headers: { apikey: anon, Authorization: "Bearer " + token } });
     if (!who.ok) return Response.json({ error: "Please sign in again." }, { status: 401, headers: cors });
     const adminUser = await who.json();
+    // Check the caller's own profile using their session token.
+    // The profiles RLS policy permits users to read their own row.
     const adminProfileRes = await fetch(base + "/rest/v1/profiles?select=role&id=eq." + encodeURIComponent(adminUser.id), {
-      headers: { apikey: service, Authorization: "Bearer " + service }
+      headers: { apikey: anon, Authorization: "Bearer " + token }
     });
-    const adminProfiles = await adminProfileRes.json();
+    const adminProfileText = await adminProfileRes.text();
+    let adminProfiles: any[] = [];
+    try { adminProfiles = JSON.parse(adminProfileText); } catch { adminProfiles = []; }
     if (!adminProfileRes.ok || adminProfiles?.[0]?.role !== "admin") {
       const actualRole = adminProfiles?.[0]?.role || "no profile";
       const signedInEmail = typeof adminUser.email === "string" ? adminUser.email : "unknown email";
       return Response.json({
-        error: "Admin check failed. Signed-in account: " + signedInEmail + ". Profile role found: " + actualRole + ". Please sign in with the administrator account."
+        error: "Admin profile verification failed. Signed-in account: " + signedInEmail + ". Profile role found: " + actualRole + ". Profile lookup status: " + adminProfileRes.status + ". Please check the profiles SELECT policy."
       }, { status: 403, headers: cors });
     }
 
