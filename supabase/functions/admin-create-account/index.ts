@@ -30,11 +30,12 @@ Deno.serve(async (req) => {
     const loginId = typeof body.login_id === "string" ? body.login_id.trim() : "";
     const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!["parent", "student"].includes(type) || loginId.length < 3 || fullName.length < 2 || password.length < 8)
-      return Response.json({ error: "Enter a valid account type, ID, full name and password (at least 8 characters)." }, { status: 400, headers: cors });
+    const parentEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!["parent", "student"].includes(type) || loginId.length < 3 || fullName.length < 2 || password.length < 8 || (type === "parent" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(parentEmail)))
+      return Response.json({ error: "Enter a valid account type, ID, full name, password (at least 8 characters), and a valid parent email." }, { status: 400, headers: cors });
 
     const normalizedId = loginId.toUpperCase();
-    const syntheticEmail = crypto.randomUUID() + "@accounts.ethio-oxford.invalid";
+    const syntheticEmail = type === "parent" ? parentEmail : crypto.randomUUID() + "@accounts.ethio-oxford.invalid";
     const created = await fetch(base + "/auth/v1/admin/users", {
       method: "POST",
       headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
@@ -83,12 +84,14 @@ Deno.serve(async (req) => {
       if (!linkRes.ok) throw new Error("Parent created, but child linking failed. Ask the administrator to complete the link.");
     }
 
-    const mapRes = await fetch(base + "/rest/v1/academy_login_accounts", {
-      method: "POST",
-      headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ login_id: normalizedId, account_type: type, auth_email: syntheticEmail })
-    });
-    if (!mapRes.ok) throw new Error("Account was created but ID registration failed. Contact the system administrator.");
+    if (type === "student") {
+      const mapRes = await fetch(base + "/rest/v1/academy_login_accounts", {
+        method: "POST",
+        headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ login_id: normalizedId, account_type: "student", auth_email: syntheticEmail })
+      });
+      if (!mapRes.ok) throw new Error("Student ID registration failed. Contact the system administrator.");
+    }
     return Response.json({ success: true, login_id: normalizedId, account_type: type }, { headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
     return Response.json({ error: e?.message || "Account creation failed." }, { status: 500, headers: cors });
