@@ -1,5 +1,6 @@
 -- Student portal data model and role-scoped access.
 -- Applied by the repository's Supabase db push workflow.
+alter table public.students add column if not exists class_id uuid references public.classes(id) on delete set null;
 alter table public.students add column if not exists profile_picture_url text;
 alter table public.students add column if not exists academic_year text;
 alter table public.students add column if not exists parent_name text;
