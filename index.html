@@ -13,7 +13,7 @@ h1,h2,h3{color:var(--navy)}.login h1{text-align:center;margin:0}.sub{text-align:
 </style></head>
 <body>
 <section class="login-wrap" id="loginView"><div class="login"><h1>ETHIO-OXFORD</h1><p class="sub">Language &amp; Tutoring Academy</p><h2 style="text-align:center">Sign in</h2>
-<form id="loginForm" autocomplete="off"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" name="academy-login-password" required><button class="wide" id="loginBtn">Sign in</button></form><p id="notice" role="status"></p></div></section>
+<form id="loginForm" autocomplete="off"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" name="manual_academy_pass" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required><button class="wide" id="loginBtn">Sign in</button></form><p id="notice" role="status"></p></div></section>
 <div class="shell" id="appView"><header class="top"><div class="brand">ETHIO-OXFORD ACADEMY</div><div class="user"><span id="userLabel"></span><button class="logout" id="logoutBtn">Sign out</button></div></header>
 <div class="layout"><aside id="nav"></aside><main class="content"><div class="heading"><div><h1 id="pageTitle">Dashboard</h1><p class="muted" id="pageDesc">School management overview</p></div><span class="tag" id="roleTag">Account</span></div><section class="cards" id="cards"></section><section class="panel"><h3 id="tableTitle">Recent information</h3><div id="tableArea" class="empty">Loading…</div></section></main></div></div>
 <script>
