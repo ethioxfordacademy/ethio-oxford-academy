@@ -33,6 +33,8 @@ const modules=[
 {key:"my-teachers",label:"My Teachers",desc:"Your subject teachers"},
 {key:"my-profile",label:"My Profile",desc:"Your student profile"},
 {key:"timetable",label:"Study Timetable",desc:"Your weekly study timetable"},
+{key:"calendar",label:"School Calendar",desc:"Academy events and important dates"},
+{key:"digital-id",label:"Digital Student ID",desc:"Your digital student identity card"},
 {key:"library",label:"Online Library",desc:"Books and learning resources"},
 {key:"quiz",label:"Online Quiz",desc:"Online practice quizzes"},
 {key:"certificates",label:"Certificates",desc:"Your certificates and awards"},
@@ -51,7 +53,7 @@ const modules=[
 let profile=null;
 function showLogin(){ $("loginView").style.display="grid";$("appView").style.display="none";}
 function showApp(){ $("loginView").style.display="none";$("appView").style.display="block";}
-function allowedModules(){if(profile?.role==="parent")return ["dashboard","students","attendance","exams","homework","parents"];if(profile?.role==="student")return ["dashboard","my-learning","student-exams","student-attendance","student-homework","achievement","communication","student-payments","my-teachers","my-profile","timetable","library","quiz","certificates","study-assistant"];return modules.filter(x=>x.key!=="accounts"||profile?.role==="admin").map(x=>x.key);}
+function allowedModules(){if(profile?.role==="parent")return ["dashboard","students","attendance","exams","homework","parents"];if(profile?.role==="student")return ["dashboard","my-learning","student-exams","student-attendance","student-homework","achievement","communication","student-payments","my-teachers","my-profile","timetable","calendar","digital-id","library","quiz","certificates","study-assistant"];return modules.filter(x=>x.key!=="accounts"||profile?.role==="admin").map(x=>x.key);}
 function renderNav(active){$("nav").innerHTML='<div class="cap">Main menu</div>'+modules.filter(m=>allowedModules().includes(m.key)).map(m=>'<button class="nav '+(m.key===active?'active':'')+'" data-key="'+m.key+'">'+m.label+'</button>').join("");$("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>renderPage(b.dataset.key));}
 async function loadRows(table,cols){const {data,error}=await db.from(table).select(cols.join(",")).limit(30);if(error)throw error;return data||[];}
 function esc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -90,6 +92,8 @@ const features=[
 ["my-teachers","👨‍🏫","My Teachers","Subject teachers and feedback"],
 ["my-profile","👤","My Profile","Student and parent information"],
 ["timetable","🗓️","Study Timetable","Weekly study and exam schedule"],
+["calendar","📆","School Calendar","Academy events and important dates"],
+["digital-id","🪪","Digital Student ID","Your student identity card"],
 ["library","📚","Online Library","Books and learning resources"],
 ["quiz","✍️","Online Quiz","Practice quizzes"],
 ["certificates","🎓","Certificates & Awards","Your earned certificates"],
@@ -130,8 +134,8 @@ set("Digital Student ID","Official student information from your profile",'<div 
 }
 if(key==="my-profile"){
 let parentRows=[];
-try{const pr=await db.from("parent_students").select("profiles:parent_id(full_name,auth_email)").eq("student_id",sid);if(!pr.error)parentRows=pr.data||[];}catch(_){}
-set("My Profile","Student and linked parent information",'<div class="panel">'+(student.profile_picture_url?'<img src="'+escLocal(student.profile_picture_url)+'" alt="Profile picture" style="width:100px;height:100px;object-fit:cover;border-radius:50%">':'')+'<h3>Student Information</h3>'+table(["Field","Information"],[["Full name",escLocal(student.full_name)],["Student ID",escLocal(student.student_code)],["Grade",escLocal(student.grade)],["Section",escLocal(student.section)],["Academic year",escLocal(student.academic_year||"Not set")],["Status",escLocal(student.status)],["Account email",escLocal(profile.email||"Student ID login")]])+'<h3>Parent / Guardian</h3>'+table(["Name","Email"],parentRows.map(x=>[escLocal(x.profiles?.full_name),escLocal(x.profiles?.auth_email)]))+'<p class="muted">To change your password, use the account password recovery process with the academy administrator.</p></div>');return;
+try{const pr=await db.from("parent_students").select("parent_id").eq("student_id",sid);if(!pr.error && pr.data?.length){const pids=pr.data.map(x=>x.parent_id);const parents=await db.from("profiles").select("id,full_name,auth_email").in("id",pids);if(!parents.error)parentRows=parents.data||[];}}catch(_){}
+set("My Profile","Student and linked parent information",'<div class="panel">'+(student.profile_picture_url?'<img src="'+escLocal(student.profile_picture_url)+'" alt="Profile picture" style="width:100px;height:100px;object-fit:cover;border-radius:50%">':'')+'<h3>Student Information</h3>'+table(["Field","Information"],[["Full name",escLocal(student.full_name)],["Student ID",escLocal(student.student_code)],["Grade",escLocal(student.grade)],["Section",escLocal(student.section)],["Academic year",escLocal(student.academic_year||"Not set")],["Status",escLocal(student.status)],["Account email",escLocal(profile.email||"Student ID login")]])+'<h3>Parent / Guardian</h3>'+table(["Name","Email"],parentRows.map(x=>[escLocal(x.full_name),escLocal(x.auth_email)]))+'<p class="muted">To change your password, use the account password recovery process with the academy administrator.</p></div>');return;
 }
 if(key==="study-assistant"){
 set("AI Study Assistant","Study support",'<div class="empty">The student portal is connected to the academy database, but an AI assistant service has not been configured. No AI service key is stored in this website.</div>');return;
