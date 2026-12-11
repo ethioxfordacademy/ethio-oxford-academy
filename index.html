@@ -98,8 +98,66 @@ finally{btn.disabled=false;btn.textContent="Create Account";}
 };
 return;
 }
-if(key==="parents"){ $("tableArea").innerHTML='<div class="empty">Parent accounts will see only children linked to their account after the database setup and parent-student links are added.</div>';return;}
-if(!m.table){$("tableArea").innerHTML='<div class="empty">This reporting module is planned. Its data source must be configured before reports can be generated.</div>';return;}
+if(key==="parents"){
+try{
+const {data:links,error:linkError}=await db.from("parent_students").select("student_id").eq("parent_id",profile.id);
+if(linkError)throw linkError;
+const ids=(links||[]).map(x=>x.student_id);
+if(!ids.length){$("tableArea").innerHTML='<div class="empty">No child is linked to this parent account yet. Please contact the academy administrator.</div>';return;}
+const [studentsRes,attendanceRes,resultsRes,paymentsRes]=await Promise.all([
+db.from("students").select("id,student_code,full_name,grade,section,status").in("id",ids),
+db.from("attendance").select("student_id,attendance_date,status,note").in("student_id",ids).order("attendance_date",{ascending:false}).limit(20),
+db.from("exam_results").select("student_id,marks,remark,exams(title,subject,exam_date,total_marks)").in("student_id",ids).limit(30),
+db.from("payments").select("student_id,amount,currency,status,paid_at").in("student_id",ids).order("created_at",{ascending:false}).limit(20)
+]);
+for(const r of [studentsRes,attendanceRes,resultsRes,paymentsRes])if(r.error)throw r.error;
+const names=Object.fromEntries((studentsRes.data||[]).map(x=>[x.id,x.full_name]));
+const block=(title,headers,rows)=>'<h3 style="margin-top:22px">'+title+'</h3>'+(rows.length?'<table class="table"><thead><tr>'+headers.map(esc).map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p class="muted">No records available yet.</p>');
+$("tableArea").innerHTML=block("My Children",["Student ID","Full name","Grade","Section","Status"],(studentsRes.data||[]).map(x=>[x.student_code,x.full_name,x.grade,x.section,x.status]))+
+block("Recent Attendance",["Student","Date","Status","Note"],(attendanceRes.data||[]).map(x=>[names[x.student_id],x.attendance_date,x.status,x.note]))+
+block("Exam Results",["Student","Exam","Subject","Marks","Total","Remark"],(resultsRes.data||[]).map(x=>[names[x.student_id],x.exams?.title,x.exams?.subject,x.marks,x.exams?.total_marks,x.remark]))+
+block("Payment Records",["Student","Amount","Currency","Status","Paid date"],(paymentsRes.data||[]).map(x=>[names[x.student_id],x.amount,x.currency,x.status,x.paid_at]));
+}catch(e){$("tableArea").innerHTML='<div class="empty">Could not load the Parent Portal. '+esc(e.message)+'</div>';}
+return;
+}
+if(key==="reports"){
+if(!["admin","teacher"].includes(profile?.role)){$("tableArea").innerHTML='<div class="empty">Staff access only.</div>';return;}
+$("tableTitle").textContent="School summary";
+const reportItems=[["Total Students","students"],["Total Teachers","teachers"],["Total Classes","classes"],["Total Exams","exams"],["Pending Payments","pending"]];
+const results=await Promise.all(reportItems.map(async item=>{
+let q=db.from(item[1]==="pending"?"payments":item[1]).select("*",{count:"exact",head:true});
+if(item[1]==="pending")q=q.eq("status","pending");
+const r=await q;return {label:item[0],count:r.count,error:r.error};
+}));
+const today=new Date().toISOString().slice(0,10);
+const todayAttendance=await db.from("attendance").select("status").eq("attendance_date",today);
+$("tableArea").innerHTML='<div class="cards">'+results.map(r=>'<div class="card"><span class="muted">'+esc(r.label)+'</span><strong>'+(r.error?"—":esc(r.count??0))+'</strong><small class="muted">'+(r.error?esc(r.error.message):"Current total")+'</small></div>').join("")+'</div>'+
+'<h3>Today attendance ('+esc(today)+')</h3>'+
+(todayAttendance.error?'<p class="muted">'+esc(todayAttendance.error.message)+'</p>':(todayAttendance.data.length?'<table class="table"><thead><tr><th>Status</th><th>Count</th></tr></thead><tbody>'+["present","absent","late","excused"].map(st=>'<tr><td>'+st+'</td><td>'+todayAttendance.data.filter(x=>x.status===st).length+'</td></tr>').join("")+'</tbody></table>':'<p class="muted">No attendance recorded today.</p>'));
+return;
+}
+if(key==="exams"&&["student","parent"].includes(profile?.role)){
+try{
+let ids=[];
+if(profile.role==="student"){
+const own=await db.from("students").select("id").eq("profile_id",profile.id);
+if(own.error)throw own.error;ids=(own.data||[]).map(x=>x.id);
+}else{
+const links=await db.from("parent_students").select("student_id").eq("parent_id",profile.id);
+if(links.error)throw links.error;ids=(links.data||[]).map(x=>x.student_id);
+}
+if(!ids.length){$("tableArea").innerHTML='<div class="empty">No linked student record was found. Contact the academy administrator.</div>';return;}
+const r=await db.from("exam_results").select("marks,remark,student_id,exams(title,subject,exam_date,total_marks)").in("student_id",ids).limit(100);
+if(r.error)throw r.error;
+const sr=await db.from("students").select("id,full_name").in("id",ids);
+if(sr.error)throw sr.error;
+const names=Object.fromEntries((sr.data||[]).map(x=>[x.id,x.full_name]));
+$("tableTitle").textContent="Your exam results";
+$("tableArea").innerHTML=r.data?.length?'<table class="table"><thead><tr><th>Student</th><th>Exam</th><th>Subject</th><th>Date</th><th>Marks</th><th>Total</th><th>Remark</th></tr></thead><tbody>'+r.data.map(x=>'<tr>'+[names[x.student_id],x.exams?.title,x.exams?.subject,x.exams?.exam_date,x.marks,x.exams?.total_marks,x.remark].map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>':'<div class="empty">No exam results have been published yet.</div>';
+}catch(e){$("tableArea").innerHTML='<div class="empty">Could not load exam results. '+esc(e.message)+'</div>';}
+return;
+}
+if(!m.table){$("tableArea").innerHTML='<div class="empty">No report is available for this account.</div>';return;}
 try{const rows=await loadRows(m.table,m.cols);const target=key==="students"&&profile?.role==="admin"?$("studentRows"):$("tableArea");if(!rows.length){target.innerHTML='<div class="empty">No student records found yet. Use Add Student above to register the first student.</div>';return;}target.innerHTML='<table class="table"><thead><tr>'+m.cols.map(c=>'<th>'+esc(c.replaceAll("_"," "))+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+m.cols.map(c=>'<td>'+esc(r[c])+'</td>').join("")+'</tr>').join("")+'</tbody></table>';}catch(e){$("tableArea").innerHTML='<div class="empty">Could not load records. Run the database setup SQL and check your Supabase access policies.<br><small>'+esc(e.message)+'</small></div>';}}
 async function enter(user){const {data,error}=await db.from("profiles").select("id,full_name,role").eq("id",user.id).maybeSingle();if(error){$("notice").textContent="Profile lookup failed: "+error.message+" (code: "+(error.code||"unknown")+")";showLogin();return;}if(!data){$("notice").textContent="No profile row found for signed-in account ID: "+user.id+". Confirm that public.profiles.id matches this exact Auth user ID.";showLogin();return;}if(!["admin","teacher","parent","student"].includes(data.role)){$("notice").textContent="Profile found, but role is invalid: "+String(data.role);showLogin();return;}profile=data;$("userLabel").textContent=data.full_name||user.email;$("roleTag").textContent=data.role;$("notice").textContent="";showApp();renderPage("dashboard");}
 $("loginType").addEventListener("change",()=>{const idMode=$("loginType").value==="student";$("loginIdLabel").textContent=idMode?"Student ID":"Email address";$("email").placeholder=idMode?"Enter Student ID":"Enter your email";$("email").type=idMode?"text":"email";$("email").value="";});
