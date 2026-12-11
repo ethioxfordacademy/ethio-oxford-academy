@@ -179,26 +179,99 @@ set(featureTitles[key]||"Student section",featureDescs[key]||"",table(headers,ro
 }
 async function renderTeacherPage(key){
 const names={"teacher-students":"My Students","teacher-learning":"Learning Materials","teacher-homework":"Homework & Assignments","teacher-attendance":"Record Attendance","teacher-exams":"Exams & Results","teacher-messages":"Messages & Announcements","teacher-timetable":"My Timetable","teacher-progress":"Student Progress"};
-const cfg={
-"teacher-students":["students","student_code,full_name,grade,section,status",["Student ID","Name","Grade","Section","Status"],x=>[x.student_code,x.full_name,x.grade,x.section,x.status]],
-"teacher-learning":["learning_resources","title,resource_type,description,url,grade,is_published",["Title","Type","Description","Grade","Published"],x=>[x.title,x.resource_type,x.description,x.grade,x.is_published]],
-"teacher-homework":["homework","title,subject,description,due_date,class_id",["Title","Subject","Instructions","Due date","Class"],x=>[x.title,x.subject,x.description,x.due_date,x.class_id]],
-"teacher-attendance":["attendance","attendance_date,student_id,status,note",["Date","Student ID","Status","Note"],x=>[x.attendance_date,x.student_id,x.status,x.note]],
-"teacher-exams":["exams","title,subject,exam_date,total_marks",["Exam","Subject","Date","Total marks"],x=>[x.title,x.subject,x.exam_date,x.total_marks]],
-"teacher-messages":["messages","subject,body,created_at,recipient_id",["Subject","Message","Date","Recipient"],x=>[x.subject,x.body,x.created_at,x.recipient_id]],
-"teacher-timetable":["timetable_entries","day_of_week,starts_at,ends_at,room,entry_type,class_id",["Day","Start","End","Room","Type","Class"],x=>[x.day_of_week,x.starts_at,x.ends_at,x.room,x.entry_type,x.class_id]],
-"teacher-progress":["exam_results","student_id,marks,remark,exam_id",["Student ID","Marks","Feedback","Exam ID"],x=>[x.student_id,x.marks,x.remark,x.exam_id]]
-};
-const set=(html)=>{$("pageTitle").textContent=key==="dashboard"?"Teacher Dashboard":(names[key]||"Teacher Dashboard");$("pageDesc").textContent="Teacher teaching and class management workspace";$("tableTitle").textContent=key==="dashboard"?"Teaching tools":(names[key]||"Teacher information");$("cards").innerHTML="";$("tableArea").innerHTML=html;};
+const set=(html,title)=>{$("pageTitle").textContent=names[key]||"Teacher Dashboard";$("pageDesc").textContent="Teacher teaching and class management workspace";$("tableTitle").textContent=title||names[key]||"Teacher information";$("cards").innerHTML="";$("tableArea").innerHTML=html;};
+const escHtml=v=>esc(v);
+const table=(headers,rows)=>rows.length?'<table class="table"><thead><tr>'+headers.map(x=>'<th>'+escHtml(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+String(v??"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table>':'<div class="empty">No records available yet.</div>';
+const fail=e=>set('<div class="empty">Could not load this section: '+escHtml(e.message||"Database error")+'</div>');
 if(key==="dashboard"){
-const items=[["teacher-students","My Students","View your class students"],["teacher-learning","Learning Materials","Notes, books and videos"],["teacher-homework","Homework & Assignments","Assignments and review"],["teacher-attendance","Record Attendance","Daily attendance"],["teacher-exams","Exams & Results","Exams and marks"],["teacher-messages","Messages & Announcements","Student and parent communication"],["teacher-timetable","My Timetable","Teaching schedule"],["teacher-progress","Student Progress","Academic progress"]];
-set('<div class="cards">'+items.map(x=>'<button data-teacher-feature="'+x[0]+'" style="text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);padding:18px;min-height:100px"><strong style="display:block;color:var(--navy)">'+x[1]+'</strong><small class="muted">'+x[2]+'</small></button>').join("")+'</div>');
+const items=[["teacher-students","My Students","View your assigned class students"],["teacher-learning","Learning Materials","Create and publish notes, books and videos"],["teacher-homework","Homework & Assignments","Create assignments for your classes"],["teacher-attendance","Record Attendance","Mark daily class attendance"],["teacher-exams","Exams & Results","Create exams and publish student marks"],["teacher-messages","Messages & Announcements","View your sent messages"],["teacher-timetable","My Timetable","Teaching schedule"],["teacher-progress","Student Progress","Review assigned students' results"]];
+set('<div class="cards">'+items.map(x=>'<button data-teacher-feature="'+x[0]+'" style="text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);padding:18px;min-height:100px"><strong style="display:block;color:var(--navy)">'+x[1]+'</strong><small class="muted">'+x[2]+'</small></button>').join("")+'</div>','Teaching tools');
 document.querySelectorAll("[data-teacher-feature]").forEach(btn=>btn.onclick=()=>renderPage(btn.dataset.teacherFeature));return;
 }
-const c=cfg[key];if(!c){set('<div class="empty">Choose a section from the teacher menu.</div>');return;}
-try{const r=await db.from(c[0]).select(c[1]).limit(100);if(r.error)throw r.error;const rows=r.data||[];
-set(rows.length?'<table class="table"><thead><tr>'+c[2].map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.map(x=>'<tr>'+c[3](x).map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>':'<div class="empty">No records available yet. Ask the administrator to assign your classes and add records.</div>');
-}catch(e){set('<div class="empty">Could not load this section: '+esc(e.message)+'</div>');}
+try{
+const tr=await db.from("teachers").select("id,subject").eq("profile_id",profile.id).maybeSingle();
+if(tr.error)throw tr.error;
+if(!tr.data){set('<div class="empty">Your teacher profile is not linked. Please ask the administrator to check your teacher account.</div>');return;}
+const teacher=tr.data;
+const ar=await db.from("teacher_assignments").select("id,class_id,subject_id,classes(id,name,grade,section),subjects(id,name)").eq("teacher_id",teacher.id);
+if(ar.error)throw ar.error;
+const assignments=ar.data||[];
+const classMap=new Map();
+assignments.forEach(a=>{if(a.classes?.id)classMap.set(a.classes.id,a.classes);});
+const classes=[...classMap.values()];
+const classIds=classes.map(c=>c.id);
+if(key==="teacher-students"){
+if(!classIds.length){set('<div class="empty">No classes have been assigned to your teacher account yet. Ask the administrator to assign a class and subject.</div>');return;}
+const r=await db.from("students").select("student_code,full_name,grade,section,status,class_id").in("class_id",classIds).order("full_name");
+if(r.error)throw r.error;
+set(table(["Student ID","Name","Grade","Section","Status","Class"],(r.data||[]).map(x=>[escHtml(x.student_code),escHtml(x.full_name),escHtml(x.grade),escHtml(x.section),escHtml(x.status),escHtml(classes.find(c=>c.id===x.class_id)?.name)])));
+return;
+}
+if(!classIds.length && ["teacher-learning","teacher-homework","teacher-attendance","teacher-exams","teacher-progress"].includes(key)){
+set('<div class="empty">No teaching classes are assigned yet. The administrator must assign your class and subject before you can publish materials, homework, exams, results or attendance.</div>');return;
+}
+const classOptions=classes.map(c=>'<option value="'+escHtml(c.id)+'">'+escHtml(c.name||((c.grade||"")+" "+(c.section||"")) )+'</option>').join("");
+const subjectOptions=[...new Map(assignments.filter(a=>a.subjects?.id).map(a=>[a.subjects.id,a.subjects])).values()].map(s=>'<option value="'+escHtml(s.id)+'">'+escHtml(s.name)+'</option>').join("");
+if(key==="teacher-learning"){
+const r=await db.from("learning_resources").select("title,resource_type,description,url,grade,is_published,class_id,subjects(name)").in("class_id",classIds).order("created_at",{ascending:false}).limit(100);
+if(r.error)throw r.error;
+set('<div class="panel"><h3>Publish learning material</h3><p class="muted">Choose an assigned class. Paste a public video, PDF or lesson link in Resource URL.</p><form id="learningForm"><div class="form-grid"><div><label>Title *</label><input id="lrTitle" required maxlength="150"></div><div><label>Class *</label><select id="lrClass" required>'+classOptions+'</select></div><div><label>Subject</label><select id="lrSubject"><option value="">Select subject</option>'+subjectOptions+'</select></div><div><label>Resource type</label><select id="lrType"><option value="note">Note</option><option value="pdf">PDF / Book</option><option value="video">Video</option><option value="lesson">Lesson</option><option value="link">Website link</option></select></div><div><label>Resource URL</label><input id="lrUrl" type="url" placeholder="https://..."></div><div><label>Description</label><textarea id="lrDescription" rows="3"></textarea></div></div><div class="form-actions"><button id="lrSave">Publish to students</button></div><p id="lrMessage" class="form-message" role="status"></p></form></div><h3 style="margin-top:22px">Your published materials</h3>'+table(["Title","Subject","Type","Class","Published","Resource"],(r.data||[]).map(x=>[escHtml(x.title),escHtml(x.subjects?.name),escHtml(x.resource_type),escHtml(classes.find(c=>c.id===x.class_id)?.name),escHtml(x.is_published?"Yes":"No"),x.url?'<a target="_blank" rel="noopener" href="'+escHtml(x.url)+'">Open</a>':"—"])));
+$("learningForm").onsubmit=async e=>{e.preventDefault();const b=$("lrSave"),m=$("lrMessage");b.disabled=true;b.textContent="Publishing…";m.textContent="";const cls=classes.find(c=>c.id===$("lrClass").value);try{const {error}=await db.from("learning_resources").insert({title:$("lrTitle").value.trim(),class_id:cls.id,grade:cls.grade||null,subject_id:$("lrSubject").value||null,resource_type:$("lrType").value,url:$("lrUrl").value.trim()||null,description:$("lrDescription").value.trim()||null,is_published:true});if(error)throw error;await renderPage("teacher-learning");}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;b.textContent="Publish to students";}};
+return;
+}
+if(key==="teacher-homework"){
+const r=await db.from("homework").select("title,subject,description,due_date,class_id,is_published").in("class_id",classIds).order("created_at",{ascending:false}).limit(100);
+if(r.error)throw r.error;
+set('<div class="panel"><h3>Create homework / assignment</h3><form id="homeworkForm"><div class="form-grid"><div><label>Title *</label><input id="hwTitle" required maxlength="150"></div><div><label>Class *</label><select id="hwClass" required>'+classOptions+'</select></div><div><label>Subject *</label><input id="hwSubject" required value="'+escHtml(teacher.subject||"")+'"></div><div><label>Due date</label><input id="hwDue" type="date"></div><div style="grid-column:1/-1"><label>Instructions *</label><textarea id="hwDescription" rows="4" required></textarea></div></div><div class="form-actions"><button id="hwSave">Publish homework</button></div><p id="hwMessage" class="form-message" role="status"></p></form></div><h3 style="margin-top:22px">Your assignments</h3>'+table(["Title","Subject","Instructions","Due date","Class","Published"],(r.data||[]).map(x=>[escHtml(x.title),escHtml(x.subject),escHtml(x.description),escHtml(x.due_date),escHtml(classes.find(c=>c.id===x.class_id)?.name),escHtml(x.is_published?"Yes":"No")])));
+$("homeworkForm").onsubmit=async e=>{e.preventDefault();const b=$("hwSave"),m=$("hwMessage");b.disabled=true;b.textContent="Publishing…";m.textContent="";try{const {error}=await db.from("homework").insert({title:$("hwTitle").value.trim(),class_id:$("hwClass").value,subject:$("hwSubject").value.trim(),description:$("hwDescription").value.trim(),due_date:$("hwDue").value||null,is_published:true});if(error)throw error;await renderPage("teacher-homework");}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;b.textContent="Publish homework";}};
+return;
+}
+if(key==="teacher-exams"){
+const r=await db.from("exams").select("id,title,subject,exam_date,total_marks,class_id,is_published").in("class_id",classIds).order("exam_date",{ascending:false}).limit(100);
+if(r.error)throw r.error;
+const examOptions=(r.data||[]).map(x=>'<option value="'+escHtml(x.id)+'">'+escHtml(x.title+" — "+x.subject+" ("+(classes.find(c=>c.id===x.class_id)?.name||"Class")+")")+'</option>').join("");
+const studentsRes=await db.from("students").select("id,full_name,student_code,class_id").in("class_id",classIds).order("full_name");
+if(studentsRes.error)throw studentsRes.error;
+const studentOptions=(studentsRes.data||[]).map(x=>'<option value="'+escHtml(x.id)+'">'+escHtml(x.full_name+" ("+x.student_code+")")+'</option>').join("");
+set('<div class="panel"><h3>Create and publish an exam</h3><form id="examForm"><div class="form-grid"><div><label>Exam title *</label><input id="exTitle" required></div><div><label>Class *</label><select id="exClass" required>'+classOptions+'</select></div><div><label>Subject *</label><input id="exSubject" required value="'+escHtml(teacher.subject||"")+'"></div><div><label>Exam date</label><input id="exDate" type="date"></div><div><label>Total marks *</label><input id="exTotal" type="number" min="1" step="0.5" value="100" required></div></div><div class="form-actions"><button id="exSave">Publish exam</button></div><p id="exMessage" class="form-message" role="status"></p></form></div><div class="panel" style="margin-top:16px"><h3>Enter student result</h3><form id="resultForm"><div class="form-grid"><div><label>Exam *</label><select id="resExam" required><option value="">Select exam</option>'+examOptions+'</select></div><div><label>Student *</label><select id="resStudent" required><option value="">Select student</option>'+studentOptions+'</select></div><div><label>Marks *</label><input id="resMarks" type="number" min="0" step="0.5" required></div><div><label>Feedback / remark</label><input id="resRemark"></div></div><div class="form-actions"><button id="resSave">Publish result</button></div><p id="resMessage" class="form-message" role="status"></p></form></div><h3 style="margin-top:22px">Your exams</h3>'+table(["Exam","Subject","Date","Total marks","Class","Published"],(r.data||[]).map(x=>[escHtml(x.title),escHtml(x.subject),escHtml(x.exam_date),escHtml(x.total_marks),escHtml(classes.find(c=>c.id===x.class_id)?.name),escHtml(x.is_published?"Yes":"No")])));
+$("examForm").onsubmit=async e=>{e.preventDefault();const b=$("exSave"),m=$("exMessage");b.disabled=true;b.textContent="Publishing…";m.textContent="";try{const {error}=await db.from("exams").insert({title:$("exTitle").value.trim(),class_id:$("exClass").value,subject:$("exSubject").value.trim(),exam_date:$("exDate").value||null,total_marks:Number($("exTotal").value),is_published:true});if(error)throw error;await renderPage("teacher-exams");}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;b.textContent="Publish exam";}};
+$("resExam").onchange=()=>{const exam=(r.data||[]).find(x=>x.id===$("resExam").value);const list=(studentsRes.data||[]).filter(s=>s.class_id===exam?.class_id);$("resStudent").innerHTML='<option value="">Select student</option>'+list.map(x=>'<option value="'+escHtml(x.id)+'">'+escHtml(x.full_name+" ("+x.student_code+")")+'</option>').join("");};
+$("resultForm").onsubmit=async e=>{e.preventDefault();const b=$("resSave"),m=$("resMessage");b.disabled=true;b.textContent="Publishing…";m.textContent="";const exam=(r.data||[]).find(x=>x.id===$("resExam").value);try{if(!exam)throw new Error("Select an exam first.");const marks=Number($("resMarks").value);if(marks<0||marks>Number(exam.total_marks))throw new Error("Marks must be between 0 and "+exam.total_marks+".");const {error}=await db.from("exam_results").upsert({exam_id:exam.id,student_id:$("resStudent").value,marks,remark:$("resRemark").value.trim()||null},{onConflict:"exam_id,student_id"});if(error)throw error;m.style.color="#067647";m.textContent="Result published successfully."; $("resultForm").reset();}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;b.textContent="Publish result";}};
+return;
+}
+if(key==="teacher-attendance"){
+const sr=await db.from("students").select("id,full_name,student_code,class_id").in("class_id",classIds).order("full_name");
+if(sr.error)throw sr.error;
+set('<div class="panel"><h3>Record class attendance</h3><div class="form-grid"><div><label>Class *</label><select id="attClass">'+classOptions+'</select></div><div><label>Date *</label><input id="attDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div><div id="attendanceStudentRows" style="margin-top:16px"></div><div class="form-actions"><button id="attSave">Save attendance</button></div><p id="attMessage" class="form-message" role="status"></p></div>');
+const renderAttendanceStudents=()=>{const list=(sr.data||[]).filter(s=>s.class_id===$("attClass").value);$("attendanceStudentRows").innerHTML=list.length?'<table class="table"><thead><tr><th>Student</th><th>Student ID</th><th>Status</th><th>Note</th></tr></thead><tbody>'+list.map(s=>'<tr><td>'+escHtml(s.full_name)+'</td><td>'+escHtml(s.student_code)+'</td><td><select data-att-status="'+s.id+'"><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option></select></td><td><input data-att-note="'+s.id+'" placeholder="Optional note"></td></tr>').join("")+'</tbody></table>':'<div class="empty">No students are registered in this class.</div>';};
+$("attClass").onchange=renderAttendanceStudents;renderAttendanceStudents();
+$("attSave").onclick=async()=>{const b=$("attSave"),m=$("attMessage");b.disabled=true;b.textContent="Saving…";m.textContent="";try{const date=$("attDate").value;if(!date)throw new Error("Choose an attendance date.");const list=(sr.data||[]).filter(s=>s.class_id===$("attClass").value);if(!list.length)throw new Error("No students in this class.");const rows=list.map(s=>({student_id:s.id,attendance_date:date,status:document.querySelector('[data-att-status="'+s.id+'"]').value,note:document.querySelector('[data-att-note="'+s.id+'"]').value.trim()||null}));const {error}=await db.from("attendance").upsert(rows,{onConflict:"student_id,attendance_date"});if(error)throw error;m.style.color="#067647";m.textContent="Attendance saved for "+rows.length+" students.";}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;b.textContent="Save attendance";}};
+return;
+}
+if(key==="teacher-progress"){
+const exams=await db.from("exams").select("id,title,class_id").in("class_id",classIds);
+if(exams.error)throw exams.error;
+const ids=(exams.data||[]).map(x=>x.id);
+if(!ids.length){set('<div class="empty">No exams have been created for your assigned classes yet.</div>');return;}
+const r=await db.from("exam_results").select("marks,remark,exam_id,student_id,exams(title,total_marks),students(full_name,student_code)").in("exam_id",ids).limit(200);
+if(r.error)throw r.error;
+set(table(["Student","Student ID","Exam","Marks","Total","Feedback"],(r.data||[]).map(x=>[escHtml(x.students?.full_name),escHtml(x.students?.student_code),escHtml(x.exams?.title),escHtml(x.marks),escHtml(x.exams?.total_marks),escHtml(x.remark)])));
+return;
+}
+if(key==="teacher-messages"){
+const r=await db.from("messages").select("subject,body,created_at,recipient_id").eq("sender_id",profile.id).order("created_at",{ascending:false}).limit(100);
+if(r.error)throw r.error;
+set(table(["Subject","Message","Date","Recipient profile"],(r.data||[]).map(x=>[escHtml(x.subject),escHtml(x.body),escHtml(x.created_at),escHtml(x.recipient_id)])));
+return;
+}
+if(key==="teacher-timetable"){
+const r=await db.from("timetable_entries").select("day_of_week,starts_at,ends_at,room,entry_type,class_id,subjects(name)").eq("teacher_id",teacher.id).order("day_of_week").order("starts_at");
+if(r.error)throw r.error;
+set(table(["Day","Start","End","Subject","Room","Class"],(r.data||[]).map(x=>[escHtml(["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][Number(x.day_of_week)]||x.day_of_week),escHtml(x.starts_at),escHtml(x.ends_at),escHtml(x.subjects?.name),escHtml(x.room),escHtml(classes.find(c=>c.id===x.class_id)?.name)])));
+return;
+}
+set('<div class="empty">Choose a teaching section from the menu.</div>');
+}catch(e){fail(e);}
 }
 async function renderPage(key){if(profile?.role==="student"){renderNav(key);await renderStudentPage(key);return;}if(profile?.role==="teacher"){renderNav(key);await renderTeacherPage(key);return;}const m=modules.find(x=>x.key===key)||modules[0];renderNav(key);$("pageTitle").textContent=m.label;$("pageDesc").textContent=m.desc;$("cards").innerHTML="";$("tableTitle").textContent=m.table?m.label:"Welcome";$("tableArea").innerHTML='<div class="empty">Loading…</div>';if(key==="students"&&profile?.role==="admin"){$("tableArea").innerHTML=`<div style="margin-bottom:18px"><button id="addStudentBtn" type="button">+ Add Student</button><div id="studentFormWrap" hidden class="panel" style="margin-top:14px"><h3>Register New Student</h3><form id="studentForm"><div class="form-grid"><div><label for="studentCode">Student ID / Code</label><input id="studentCode" maxlength="40" placeholder="e.g. EO-001"></div><div><label for="studentName">Full Name *</label><input id="studentName" maxlength="120" required placeholder="Student full name"></div><div><label for="studentGrade">Grade</label><input id="studentGrade" maxlength="30" placeholder="e.g. Grade 8"></div><div><label for="studentSection">Section</label><input id="studentSection" maxlength="20" placeholder="e.g. A"></div><div><label for="studentStatus">Status</label><select id="studentStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div><div class="form-actions"><button id="saveStudentBtn" type="submit">Save Student</button><button id="cancelStudentBtn" class="secondary" type="button">Cancel</button></div><div id="studentFormMessage" class="form-message" role="status"></div></form></div></div><div id="studentRows"><div class="empty">Loading student records…</div></div>`;$("addStudentBtn").onclick=()=>{$("studentFormWrap").hidden=false;$("studentName").focus();};$("cancelStudentBtn").onclick=()=>{$("studentForm").reset();$("studentFormWrap").hidden=true;$("studentFormMessage").textContent="";};$("studentForm").onsubmit=async e=>{e.preventDefault();const save=$("saveStudentBtn"),msg=$("studentFormMessage");save.disabled=true;save.textContent="Saving…";msg.textContent="";const payload={student_code:$("studentCode").value.trim()||null,full_name:$("studentName").value.trim(),grade:$("studentGrade").value.trim()||null,section:$("studentSection").value.trim()||null,status:$("studentStatus").value};try{const {error}=await db.from("students").insert(payload);if(error)throw error;await renderPage("students");}catch(err){msg.textContent=(err.code?err.code+" — ":"")+(err.message||"Could not save student.");msg.style.color="#b42318";}finally{save.disabled=false;save.textContent="Save Student";}};}
 if(key==="dashboard"){
