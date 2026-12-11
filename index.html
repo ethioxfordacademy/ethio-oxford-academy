@@ -41,7 +41,29 @@ function renderNav(active){$("nav").innerHTML='<div class="cap">Main menu</div>'
 async function loadRows(table,cols){const {data,error}=await db.from(table).select(cols.join(",")).limit(30);if(error)throw error;return data||[];}
 function esc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function renderPage(key){const m=modules.find(x=>x.key===key)||modules[0];renderNav(key);$("pageTitle").textContent=m.label;$("pageDesc").textContent=m.desc;$("cards").innerHTML="";$("tableTitle").textContent=m.table?m.label:"Welcome";$("tableArea").innerHTML='<div class="empty">Loading…</div>';
-if(key==="dashboard"){ $("cards").innerHTML=['Students','Teachers','Classes','Exams'].map((x,i)=>'<div class="card"><span class="muted">'+x+'</span><strong>—</strong><small class="muted">Connect database to load totals</small></div>').join("");$("tableArea").innerHTML='<div class="empty">Welcome to Ethio-Oxford Academy. Use the menu to open a school module. Database setup is required before records can appear.</div>';return;}
+if(key==="dashboard"){
+if(profile?.role==="parent"){
+$("cards").innerHTML="";
+$("tableArea").innerHTML='<div class="empty">Welcome to your Parent Portal. Choose Students, Attendance, Exams or Homework to view your linked child’s information.</div>';
+return;
+}
+const stats=[{label:"Students",table:"students"},{label:"Teachers",table:"teachers"},{label:"Classes",table:"classes"},{label:"Exams",table:"exams"}];
+$("cards").innerHTML=stats.map(s=>'<div class="card"><span class="muted">'+s.label+'</span><strong id="count-'+s.table+'">…</strong><small class="muted" id="status-'+s.table+'">Loading total</small></div>').join("");
+$("tableArea").innerHTML='<div class="empty">Welcome to Ethio-Oxford Academy. Dashboard totals are loading from the school database.</div>';
+await Promise.all(stats.map(async s=>{
+const value=$("count-"+s.table),status=$("status-"+s.table);
+try{
+const {count,error}=await db.from(s.table).select("*",{count:"exact",head:true});
+if(error)throw error;
+value.textContent=String(count??0);
+status.textContent="Total records";
+}catch(err){
+value.textContent="—";
+status.textContent="Could not load";
+}
+}));
+return;
+}
 if(key==="parents"){ $("tableArea").innerHTML='<div class="empty">Parent accounts will see only children linked to their account after the database setup and parent-student links are added.</div>';return;}
 if(!m.table){$("tableArea").innerHTML='<div class="empty">This reporting module is planned. Its data source must be configured before reports can be generated.</div>';return;}
 try{const rows=await loadRows(m.table,m.cols);if(!rows.length){$("tableArea").innerHTML='<div class="empty">No records found yet. Add records after completing the database setup.</div>';return;}$("tableArea").innerHTML='<table class="table"><thead><tr>'+m.cols.map(c=>'<th>'+esc(c.replaceAll("_"," "))+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+m.cols.map(c=>'<td>'+esc(r[c])+'</td>').join("")+'</tr>').join("")+'</tbody></table>';}catch(e){$("tableArea").innerHTML='<div class="empty">Could not load records. Run the database setup SQL and check your Supabase access policies.<br><small>'+esc(e.message)+'</small></div>';}}
