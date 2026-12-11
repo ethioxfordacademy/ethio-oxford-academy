@@ -247,6 +247,20 @@ if(key==="teacher-homework"){
 const r=await db.from("homework").select("title,subject,description,due_date,class_id,is_published").in("class_id",classIds).order("created_at",{ascending:false}).limit(100);
 if(r.error)throw r.error;
 set('<div class="panel"><h3>Create homework / assignment</h3><form id="homeworkForm"><div class="form-grid"><div><label>Title *</label><input id="hwTitle" required maxlength="150"></div><div><label>Class *</label><select id="hwClass" required>'+classOptions+'</select></div><div><label>Subject *</label><input id="hwSubject" required value="'+escHtml(teacher.subject||"")+'"></div><div><label>Due date</label><input id="hwDue" type="date"></div><div style="grid-column:1/-1"><label>Instructions *</label><textarea id="hwDescription" rows="4" required></textarea></div></div><div class="form-actions"><button id="hwSave">Publish homework</button></div><p id="hwMessage" class="form-message" role="status"></p></form></div><h3 style="margin-top:22px">Your assignments</h3>'+table(["Title","Subject","Instructions","Due date","Class","Published"],(r.data||[]).map(x=>[escHtml(x.title),escHtml(x.subject),escHtml(x.description),escHtml(x.due_date),escHtml(classes.find(c=>c.id===x.class_id)?.name),escHtml(x.is_published?"Yes":"No")])));
+const submissions=await db.from("homework_submissions").select("id,homework_id,submission_text,submitted_at,score,feedback,students(full_name,student_code),homework(title)").in("homework_id",(r.data||[]).map(x=>x.id)).order("submitted_at",{ascending:false});
+if(submissions.error)throw submissions.error;
+if((submissions.data||[]).length){
+const gradePanel="<h3 style='margin-top:24px'>Student homework submissions</h3>"+submissions.data.map(s=>{
+return "<div class='panel' style='margin:10px 0'><strong>"+escHtml(s.students?.full_name||"Student")+"</strong> — "+escHtml(s.homework?.title||"Homework")+"<p>"+escHtml(s.submission_text||"")+"</p><small>"+escHtml(s.submitted_at)+"</small><form data-grade-submission='"+escHtml(s.id)+"' style='margin-top:10px'><div class='form-grid'><div><label>Score</label><input name='score' type='number' min='0' step='0.5' value='"+escHtml(s.score??"")+"'></div><div><label>Feedback</label><input name='feedback' value='"+escHtml(s.feedback||"")+"'></div></div><button type='submit'>Save grade & feedback</button><span class='form-message' role='status'></span></form></div>";
+}).join("");
+$("tableArea").insertAdjacentHTML("beforeend",gradePanel);
+document.querySelectorAll("[data-grade-submission]").forEach(form=>form.onsubmit=async e=>{
+e.preventDefault();const b=form.querySelector("button"),m=form.querySelector(".form-message");b.disabled=true;
+try{const raw=form.elements.score.value;const {error}=await db.from("homework_submissions").update({score:raw===""?null:Number(raw),feedback:form.elements.feedback.value.trim()||null}).eq("id",form.dataset.gradeSubmission);if(error)throw error;m.style.color="#067647";m.textContent="Grade saved.";}
+catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}
+finally{b.disabled=false;}
+});
+}
 $("homeworkForm").onsubmit=async e=>{e.preventDefault();const b=$("hwSave"),m=$("hwMessage");b.disabled=true;b.textContent="Publishing…";m.textContent="";try{const {error}=await db.from("homework").insert({title:$("hwTitle").value.trim(),class_id:$("hwClass").value,subject:$("hwSubject").value.trim(),description:$("hwDescription").value.trim(),due_date:$("hwDue").value||null,is_published:true});if(error)throw error;await renderPage("teacher-homework");}catch(err){m.style.color="#b42318";m.textContent=(err.code?err.code+" — ":"")+err.message;}finally{b.disabled=false;b.textContent="Publish homework";}};
 return;
 }
