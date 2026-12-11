@@ -1,3 +1,14 @@
+-- Ensure the role helper exists on projects where schema.sql was not applied as a migration.
+create or replace function public.current_user_role()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select role from public.profiles where id = auth.uid()
+$$;
+
 -- Let students read only their own attendance and exam results.
 -- Parents continue to read only records for children linked to their account.
 drop policy if exists "attendance scoped read" on public.attendance;
