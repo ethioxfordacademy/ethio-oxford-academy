@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
         headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
         body: JSON.stringify({ parent_id: userId, student_id: found[0].id })
       });
-      if (!linkRes.ok) throw new Error("Parent created, but child linking failed. Ask the administrator to complete the link.");
+      if (!linkRes.ok) { const linkError = await linkRes.text(); throw new Error("Parent account was created, but linking the child failed (" + linkRes.status + "): " + linkError); }
     }
 
     if (type === "teacher") {
