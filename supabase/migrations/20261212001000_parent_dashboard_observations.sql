@@ -13,15 +13,37 @@ grant select, insert, update on public.student_observations to authenticated;
 drop policy if exists "parents and staff read student observations" on public.student_observations;
 create policy "parents and staff read student observations"
 on public.student_observations for select to authenticated
-using (public.current_user_role() in ('admin','teacher') or exists (
- select 1 from public.parent_students ps
- where ps.student_id = student_observations.student_id and ps.parent_id = auth.uid()
-));
+using (
+ public.current_user_role() = 'admin'
+ or exists (
+  select 1 from public.parent_students ps
+  where ps.student_id = student_observations.student_id and ps.parent_id = auth.uid()
+ )
+ or (public.current_user_role() = 'teacher' and exists (
+  select 1 from public.students s
+  where s.id = student_observations.student_id
+    and public.teacher_is_assigned_to_class(s.class_id)
+ ))
+);
 drop policy if exists "staff manage student observations" on public.student_observations;
 create policy "staff manage student observations"
 on public.student_observations for all to authenticated
-using (public.current_user_role() in ('admin','teacher'))
-with check (public.current_user_role() in ('admin','teacher'));
+using (
+ public.current_user_role() = 'admin'
+ or (public.current_user_role() = 'teacher' and exists (
+  select 1 from public.students s
+  where s.id = student_observations.student_id
+    and public.teacher_is_assigned_to_class(s.class_id)
+ ))
+)
+with check (
+ public.current_user_role() = 'admin'
+ or (public.current_user_role() = 'teacher' and exists (
+  select 1 from public.students s
+  where s.id = student_observations.student_id
+    and public.teacher_is_assigned_to_class(s.class_id)
+ ))
+);
 
 -- Parents may read published learning resources assigned to their linked children's classes.
 drop policy if exists "read published learning resources" on public.learning_resources;
@@ -38,3 +60,18 @@ using (
  )
 );
 notify pgrst, 'reload schema';
+
+-- Parents may see contact details for teachers assigned to their linked children's classes.
+drop policy if exists "parents read linked teachers" on public.teachers;
+create policy "parents read linked teachers" on public.teachers
+for select to authenticated
+using (
+ public.current_user_role() = 'admin'
+ or exists (
+  select 1
+  from public.teacher_assignments ta
+  join public.parent_students ps on ps.parent_id = auth.uid()
+  join public.students s on s.id = ps.student_id and s.class_id = ta.class_id
+  where ta.teacher_id = teachers.id
+ )
+);
